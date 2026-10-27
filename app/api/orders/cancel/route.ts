@@ -3,7 +3,7 @@ import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 
 const ADMIN_UID =
-    'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+    process.env.ADMIN_UID || 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
 
 type OrderItem = {
     productId?: unknown;

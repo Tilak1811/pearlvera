@@ -82,6 +82,7 @@ export async function POST(
         const {
             razorpayPaymentId,
             razorpayOrderId,
+            razorpaySignature,
             items,
             shippingAddress,
             customer,
@@ -93,7 +94,11 @@ export async function POST(
 
         if (
             typeof razorpayPaymentId !== 'string' ||
-            typeof razorpayOrderId !== 'string'
+            !razorpayPaymentId.trim() ||
+            typeof razorpayOrderId !== 'string' ||
+            !razorpayOrderId.trim() ||
+            typeof razorpaySignature !== 'string' ||
+            !razorpaySignature.trim()
         ) {
             return NextResponse.json(
                 {
@@ -112,6 +117,16 @@ export async function POST(
                 {
                     error:
                         'Order must contain at least one item.',
+                },
+                { status: 400 }
+            );
+        }
+
+        if (items.length > 50) {
+            return NextResponse.json(
+                {
+                    error:
+                        'Order cannot contain more than 50 items.',
                 },
                 { status: 400 }
             );
@@ -336,7 +351,7 @@ export async function POST(
 
         const receivedSignature =
             Buffer.from(
-                body.razorpaySignature || '',
+                razorpaySignature,
                 'utf8'
             );
 
@@ -393,6 +408,16 @@ export async function POST(
                 {
                     error:
                         'Payment has not been captured.',
+                },
+                { status: 400 }
+            );
+        }
+
+        if (payment.currency !== 'INR') {
+            return NextResponse.json(
+                {
+                    error:
+                        'Payment currency must be INR.',
                 },
                 { status: 400 }
             );
@@ -656,7 +681,9 @@ export async function POST(
 
                         email:
                             decodedToken.email ||
-                            '',
+                            (typeof customerData.email === 'string'
+                                ? customerData.email
+                                : ''),
 
                         phone:
                             typeof customer.phone ===
@@ -715,14 +742,21 @@ export async function POST(
             error
         );
 
+        const isClientSafeMessage =
+            error instanceof Error &&
+            (error.message.includes('stock') ||
+             error.message.includes('Product') ||
+             error.message.includes('Payment amount does not match') ||
+             error.message.includes('not found'));
+
         return NextResponse.json(
             {
                 error:
-                    error instanceof Error
-                        ? error.message
-                        : 'Unable to create order.',
+                    isClientSafeMessage
+                        ? (error as Error).message
+                        : 'Unable to process order. Please try again or contact support.',
             },
-            { status: 500 }
+            { status: isClientSafeMessage ? 400 : 500 }
         );
     }
 }

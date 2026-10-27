@@ -17,7 +17,7 @@ const razorpay = new Razorpay({
 });
 
 const ADMIN_UID =
-    'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+    process.env.ADMIN_UID || 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
 
 export async function POST(
     request: NextRequest
