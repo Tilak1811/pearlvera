@@ -1,20 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 
 import { auth, db } from '@/lib/firebase';
+import {
+    calculateNonDestructivePrefill,
+    type CheckoutData,
+} from '@/lib/checkoutValidation';
 
-export type CheckoutData = {
-    fullName: string;
-    email: string;
-    phone: string;
-    street: string;
-    city: string;
-    state: string;
-    pinCode: string;
-};
+export type { CheckoutData };
 
 type Props = {
     value: CheckoutData;
@@ -26,13 +22,27 @@ export default function CheckoutForm({
     onChange,
 }: Props) {
     const [loadingProfile, setLoadingProfile] = useState(true);
+    const valueRef = useRef(value);
+    const onChangeRef = useRef(onChange);
 
     useEffect(() => {
+        valueRef.current = value;
+    }, [value]);
+
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    }, [onChange]);
+
+    useEffect(() => {
+        let isCancelled = false;
+
         const unsubscribe = onAuthStateChanged(
             auth,
             async (user: User | null) => {
                 if (!user) {
-                    setLoadingProfile(false);
+                    if (!isCancelled) {
+                        setLoadingProfile(false);
+                    }
                     return;
                 }
 
@@ -40,42 +50,18 @@ export default function CheckoutForm({
                     const userRef = doc(db, 'users', user.uid);
                     const userSnap = await getDoc(userRef);
 
-                    if (userSnap.exists()) {
-                        const profile = userSnap.data();
+                    if (isCancelled) return;
 
-                        onChange({
-                            fullName:
-                                profile.name ||
-                                profile.fullName ||
-                                user.displayName ||
-                                '',
-                            email:
-                                profile.email ||
-                                user.email ||
-                                '',
-                            phone:
-                                profile.phone ||
-                                '',
-                            street:
-                                profile.street ||
-                                profile.address ||
-                                '',
-                            city:
-                                profile.city ||
-                                '',
-                            state:
-                                profile.state ||
-                                '',
-                            pinCode:
-                                profile.pinCode ||
-                                profile.pincode ||
-                                '',
-                        });
-                    } else {
-                        onChange({
-                            ...value,
-                            fullName: user.displayName || value.fullName,
-                            email: user.email || value.email,
+                    const updates = calculateNonDestructivePrefill(
+                        valueRef.current,
+                        userSnap.exists() ? userSnap.data() : null,
+                        user
+                    );
+
+                    if (Object.keys(updates).length > 0) {
+                        onChangeRef.current({
+                            ...valueRef.current,
+                            ...updates,
                         });
                     }
                 } catch (error) {
@@ -84,20 +70,25 @@ export default function CheckoutForm({
                         error
                     );
                 } finally {
-                    setLoadingProfile(false);
+                    if (!isCancelled) {
+                        setLoadingProfile(false);
+                    }
                 }
             }
         );
 
-        return () => unsubscribe();
+        return () => {
+            isCancelled = true;
+            unsubscribe();
+        };
     }, []);
 
     function updateField(
         field: keyof CheckoutData,
         fieldValue: string
     ) {
-        onChange({
-            ...value,
+        onChangeRef.current({
+            ...valueRef.current,
             [field]: fieldValue,
         });
     }

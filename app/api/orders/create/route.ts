@@ -3,6 +3,13 @@ import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
+import {
+    validateOrderCustomer,
+    validateOrderShippingAddress,
+    checkDuplicatePaymentOrder,
+    validatePaymentClaim,
+    buildPaymentClaimPayload,
+} from '@/lib/checkoutValidation';
 
 type OrderItemInput = {
     productId: string;
@@ -82,6 +89,7 @@ export async function POST(
         const {
             razorpayPaymentId,
             razorpayOrderId,
+            razorpaySignature,
             items,
             shippingAddress,
             customer,
@@ -93,7 +101,11 @@ export async function POST(
 
         if (
             typeof razorpayPaymentId !== 'string' ||
-            typeof razorpayOrderId !== 'string'
+            !razorpayPaymentId.trim() ||
+            typeof razorpayOrderId !== 'string' ||
+            !razorpayOrderId.trim() ||
+            typeof razorpaySignature !== 'string' ||
+            !razorpaySignature.trim()
         ) {
             return NextResponse.json(
                 {
@@ -117,105 +129,49 @@ export async function POST(
             );
         }
 
-        if (
-            !customer ||
-            typeof customer !== 'object' ||
-            !shippingAddress ||
-            typeof shippingAddress !== 'object'
-        ) {
+        if (items.length > 50) {
             return NextResponse.json(
                 {
                     error:
-                        'Customer and shipping information are required.',
+                        'Order cannot contain more than 50 items.',
                 },
                 { status: 400 }
             );
         }
 
-        const customerData = customer as {
-            name?: unknown;
-            email?: unknown;
-            phone?: unknown;
-        };
+        const customerValidation =
+            validateOrderCustomer(customer);
 
-        const shippingAddressData =
-            shippingAddress as Record<string, unknown>;
-
-        if (
-            typeof customerData.name !== 'string' ||
-            customerData.name.trim().length === 0 ||
-            customerData.name.length > 100 ||
-            typeof customerData.email !== 'string' ||
-            customerData.email.trim().length === 0 ||
-            customerData.email.length > 254 ||
-            typeof customerData.phone !== 'string' ||
-            customerData.phone.trim().length === 0 ||
-            customerData.phone.length > 30
-        ) {
+        if (!customerValidation.valid) {
             return NextResponse.json(
                 {
                     error:
+                        customerValidation.error ||
                         'Invalid customer information.',
                 },
                 { status: 400 }
             );
         }
 
-        const requiredShippingFields = [
-            'fullName',
-            'phone',
-            'street',
-            'city',
-            'state',
-            'pinCode',
-        ] as const;
+        const shippingValidation =
+            validateOrderShippingAddress(shippingAddress);
 
-        for (const field of requiredShippingFields) {
-            const value =
-                shippingAddressData[field];
-
-            if (
-                typeof value !== 'string' ||
-                value.trim().length === 0 ||
-                value.length > 200
-            ) {
-                return NextResponse.json(
-                    {
-                        error:
-                            'Invalid shipping address.',
-                    },
-                    { status: 400 }
-                );
-            }
-        }
-
-        if (
-            shippingAddressData.addressId !== undefined &&
-            shippingAddressData.addressId !== null &&
-            typeof shippingAddressData.addressId !== 'string'
-        ) {
+        if (!shippingValidation.valid) {
             return NextResponse.json(
                 {
                     error:
+                        shippingValidation.error ||
                         'Invalid shipping address.',
                 },
                 { status: 400 }
             );
         }
 
-        if (
-            shippingAddressData.label !== undefined &&
-            shippingAddressData.label !== null &&
-            typeof shippingAddressData.label !== 'string'
-        ) {
-            return NextResponse.json(
-                {
-                    error:
-                        'Invalid shipping address.',
-                },
-                { status: 400 }
-            );
-        }
+        const customerData = customer as {
+            name: string;
+            email: string;
+            phone: string;
+        };
 
         // ==========================================
         // VALIDATE ITEM INPUT
@@ -336,7 +292,7 @@ export async function POST(
 
         const receivedSignature =
             Buffer.from(
-                body.razorpaySignature || '',
+                razorpaySignature,
                 'utf8'
             );
 
@@ -398,6 +354,16 @@ export async function POST(
             );
         }
 
+        if (payment.currency !== 'INR') {
+            return NextResponse.json(
+                {
+                    error:
+                        'Payment currency must be INR.',
+                },
+                { status: 400 }
+            );
+        }
+
         // ==========================================
         // CREATE ORDER REFERENCE
         // ==========================================
@@ -417,9 +383,56 @@ export async function POST(
             async (transaction) => {
 
                 // ----------------------------------
-                // PREVENT DUPLICATE PAYMENT ORDERS
+                // PREVENT DUPLICATE PAYMENT ORDERS (ATOMIC DETERMINISTIC CLAIM)
                 // ----------------------------------
 
+                const claimRef = adminDb
+                    .collection('paymentClaims')
+                    .doc(razorpayPaymentId);
+
+                const claimSnapshot =
+                    await transaction.get(claimRef);
+
+                if (claimSnapshot.exists) {
+                    const claimValidation =
+                        validatePaymentClaim(
+                            claimSnapshot.data(),
+                            {
+                                paymentId: razorpayPaymentId,
+                                userId,
+                                razorpayOrderId,
+                            }
+                        );
+
+                    if (!claimValidation.valid) {
+                        throw new Error(
+                            claimValidation.error ||
+                            'Payment claim validation failed.'
+                        );
+                    }
+
+                    // Verify that the referenced order document actually exists and matches
+                    const existingOrderRef = adminDb
+                        .collection('orders')
+                        .doc(claimValidation.orderId!);
+
+                    const existingOrderSnap =
+                        await transaction.get(existingOrderRef);
+
+                    if (
+                        existingOrderSnap.exists &&
+                        existingOrderSnap.data()?.paymentId === razorpayPaymentId
+                    ) {
+                        existingOrderId = claimValidation.orderId!;
+                        return;
+                    }
+
+                    throw new Error(
+                        'Referenced order for this payment claim could not be verified.'
+                    );
+                }
+
+                // Fallback for legacy orders created before paymentClaims collection
                 const existingOrders =
                     await transaction.get(
                         adminDb
@@ -432,9 +445,25 @@ export async function POST(
                             .limit(1)
                     );
 
-                if (!existingOrders.empty) {
+                const duplicateCheck =
+                    checkDuplicatePaymentOrder(existingOrders);
+
+                if (duplicateCheck.isDuplicate) {
                     existingOrderId =
-                        existingOrders.docs[0].id;
+                        duplicateCheck.orderId!;
+
+                    transaction.set(
+                        claimRef,
+                        buildPaymentClaimPayload({
+                            paymentId: razorpayPaymentId,
+                            orderId: existingOrderId,
+                            userId,
+                            razorpayOrderId,
+                            amount: Number(payment.amount),
+                            currency: payment.currency,
+                            timestamp: FieldValue.serverTimestamp(),
+                        })
+                    );
 
                     return;
                 }
@@ -656,7 +685,9 @@ export async function POST(
 
                         email:
                             decodedToken.email ||
-                            '',
+                            (typeof customerData.email === 'string'
+                                ? customerData.email
+                                : ''),
 
                         phone:
                             typeof customer.phone ===
@@ -693,6 +724,19 @@ export async function POST(
                 };
 
                 transaction.set(
+                    claimRef,
+                    buildPaymentClaimPayload({
+                        paymentId: razorpayPaymentId,
+                        orderId: orderRef.id,
+                        userId,
+                        razorpayOrderId,
+                        amount: expectedAmountPaise,
+                        currency: 'INR',
+                        timestamp: FieldValue.serverTimestamp(),
+                    })
+                );
+
+                transaction.set(
                     orderRef,
                     order
                 );
@@ -715,14 +759,21 @@ export async function POST(
             error
         );
 
+        const isClientSafeMessage =
+            error instanceof Error &&
+            (error.message.includes('stock') ||
+             error.message.includes('Product') ||
+             error.message.includes('Payment amount does not match') ||
+             error.message.includes('not found'));
+
         return NextResponse.json(
             {
                 error:
-                    error instanceof Error
-                        ? error.message
-                        : 'Unable to create order.',
+                    isClientSafeMessage
+                        ? (error as Error).message
+                        : 'Unable to process order. Please try again or contact support.',
             },
-            { status: 500 }
+            { status: isClientSafeMessage ? 400 : 500 }
         );
     }
 }

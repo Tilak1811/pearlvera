@@ -38,11 +38,11 @@ export async function POST(
                 'x-razorpay-event-id'
             );
 
-        if (!eventId) {
+        if (!eventId || typeof eventId !== 'string' || !/^[a-zA-Z0-9_\-.]{1,128}$/.test(eventId)) {
             return NextResponse.json(
                 {
                     error:
-                        'Missing webhook event ID.',
+                        'Missing or invalid webhook event ID.',
                 },
                 {
                     status: 400,

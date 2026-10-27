@@ -103,6 +103,16 @@ export async function POST(
             );
         }
 
+        if (items.length > 50) {
+            return NextResponse.json(
+                {
+                    error:
+                        'Order cannot contain more than 50 items.',
+                },
+                { status: 400 }
+            );
+        }
+
         // ==========================================
         // VALIDATE ITEMS
         // ==========================================

@@ -6,6 +6,9 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
+import { executeProfileSync, evaluateProfileBackfill } from './checkoutValidation';
+
+export { evaluateProfileBackfill };
 
 
 // ==========================================
@@ -75,6 +78,29 @@ export async function getUserProfile(
 
 
     return snapshot.data() as UserProfile;
+}
+
+
+// ==========================================
+// ENSURE USER PROFILE
+// ==========================================
+
+export async function ensureUserProfile(user: {
+    uid: string;
+    email?: string | null;
+    displayName?: string | null;
+}): Promise<UserProfile> {
+    const userRef = doc(db, 'users', user.uid);
+    const result = await executeProfileSync(
+        user,
+        () => getDoc(userRef),
+        (_ref, data, opts) =>
+            opts
+                ? setDoc(userRef, data, opts)
+                : setDoc(userRef, data),
+        serverTimestamp()
+    );
+    return result.profile;
 }
 
 
@@ -191,6 +217,19 @@ export async function addUserAddress(
     await setDoc(
         userRef,
         {
+            uid,
+            ...(existing.exists()
+                ? {}
+                : {
+                    name: '',
+                    email: '',
+                    phone: '',
+                    address: '',
+                    city: '',
+                    state: '',
+                    pinCode: '',
+                    createdAt: serverTimestamp(),
+                }),
             addresses: [
                 ...addresses,
                 newAddress,
@@ -231,14 +270,12 @@ export async function updateUserAddress(
 
 
     if (!existing.exists()) {
-        throw new Error(
-            'User profile not found.'
-        );
+        await ensureUserProfile({ uid });
     }
 
 
     const data =
-        existing.data();
+        existing.exists() ? existing.data() : {};
 
 
     const addresses =
@@ -294,14 +331,12 @@ export async function deleteUserAddress(
 
 
     if (!existing.exists()) {
-        throw new Error(
-            'User profile not found.'
-        );
+        await ensureUserProfile({ uid });
     }
 
 
     const data =
-        existing.data();
+        existing.exists() ? existing.data() : {};
 
 
     const addresses =

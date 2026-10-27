@@ -24,6 +24,7 @@ import Footer from '@/components/layout/Footer';
 import CheckoutForm, {
     CheckoutData,
 } from '@/components/checkout/CheckoutForm';
+import { validateCheckoutSubmission } from '@/lib/checkoutValidation';
 
 import OrderSummary from '@/components/checkout/OrderSummary';
 
@@ -195,7 +196,7 @@ export default function CheckoutPage() {
                 address.fullName,
 
             email:
-                auth.currentUser?.email || '',
+                checkoutData.email || auth.currentUser?.email || '',
 
             phone:
                 address.phone,
@@ -256,43 +257,25 @@ export default function CheckoutPage() {
         let paymentCompleted = false;
 
         // --------------------------------------
-        // LOGIN CHECK
+        // VALIDATION CHECK
         // --------------------------------------
 
-        if (!userId) {
-            alert('Please login before placing your order.');
-            router.push('/login');
+        const validation = validateCheckoutSubmission(
+            checkoutData,
+            auth.currentUser?.email,
+            userId,
+            cart.length
+        );
+
+        if (!validation.success) {
+            alert(validation.error);
+            if (!userId) {
+                router.push('/login');
+            }
             return;
         }
 
-
-        // --------------------------------------
-        // CART CHECK
-        // --------------------------------------
-
-        if (cart.length === 0) {
-            alert('Your cart is empty.');
-            return;
-        }
-
-
-        // --------------------------------------
-        // ADDRESS CHECK
-        // --------------------------------------
-
-        if (
-            !checkoutData.fullName ||
-            !checkoutData.phone ||
-            !checkoutData.street ||
-            !checkoutData.city ||
-            !checkoutData.state ||
-            !checkoutData.pinCode
-        ) {
-            alert(
-                'Please select or complete a delivery address.'
-            );
-            return;
-        }
+        const effectiveCheckoutData: CheckoutData = validation.data;
 
 
         try {
@@ -452,13 +435,13 @@ export default function CheckoutPage() {
                             prefill: {
 
                                 name:
-                                    checkoutData.fullName,
+                                    effectiveCheckoutData.fullName,
 
                                 email:
-                                    checkoutData.email,
+                                    effectiveCheckoutData.email,
 
                                 contact:
-                                    checkoutData.phone,
+                                    effectiveCheckoutData.phone,
 
                             },
 
@@ -599,13 +582,13 @@ export default function CheckoutPage() {
 
                                                             customer: {
                                                                 name:
-                                                                    checkoutData.fullName,
+                                                                    effectiveCheckoutData.fullName,
 
                                                                 email:
-                                                                    checkoutData.email,
+                                                                    effectiveCheckoutData.email,
 
                                                                 phone:
-                                                                    checkoutData.phone,
+                                                                    effectiveCheckoutData.phone,
                                                             },
 
                                                             shippingAddress: {
@@ -623,22 +606,22 @@ export default function CheckoutPage() {
                                                                         : null,
 
                                                                 fullName:
-                                                                    checkoutData.fullName,
+                                                                    effectiveCheckoutData.fullName,
 
                                                                 phone:
-                                                                    checkoutData.phone,
+                                                                    effectiveCheckoutData.phone,
 
                                                                 street:
-                                                                    checkoutData.street,
+                                                                    effectiveCheckoutData.street,
 
                                                                 city:
-                                                                    checkoutData.city,
+                                                                    effectiveCheckoutData.city,
 
                                                                 state:
-                                                                    checkoutData.state,
+                                                                    effectiveCheckoutData.state,
 
                                                                 pinCode:
-                                                                    checkoutData.pinCode,
+                                                                    effectiveCheckoutData.pinCode,
                                                             },
 
                                                             subtotal,
