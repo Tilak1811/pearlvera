@@ -1,11 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-
-import {
-    addDoc,
-} from 'firebase/firestore';
 
 import { onAuthStateChanged } from 'firebase/auth';
 
@@ -35,7 +31,22 @@ import {
     type UserAddress,
 } from '@/lib/userProfile';
 
-import { auth, db } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
+
+interface RazorpayPaymentResponse {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature: string;
+}
+
+interface RazorpayInstance {
+    open: () => void;
+    on: (event: string, callback: (response: unknown) => void) => void;
+}
+
+interface WindowWithRazorpay extends Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+}
 
 
 export default function CheckoutPage() {
@@ -68,10 +79,6 @@ export default function CheckoutPage() {
         useState(false);
 
 
-    const [payment] =
-        useState('razorpay');
-
-
     const [checkoutData, setCheckoutData] =
         useState<CheckoutData>({
             fullName: '',
@@ -98,6 +105,28 @@ export default function CheckoutPage() {
 
     const [addressesLoading, setAddressesLoading] =
         useState(true);
+
+
+    // ==========================================
+    // SELECT ADDRESS
+    // ==========================================
+
+    const selectAddress = useCallback(
+        (address: UserAddress) => {
+            setSelectedAddressId(address.id);
+
+            setCheckoutData((prev) => ({
+                fullName: address.fullName,
+                email: prev.email || auth.currentUser?.email || '',
+                phone: address.phone,
+                street: address.street,
+                city: address.city,
+                state: address.state,
+                pinCode: address.pinCode,
+            }));
+        },
+        []
+    );
 
 
     // ==========================================
@@ -175,46 +204,7 @@ export default function CheckoutPage() {
         return () =>
             unsubscribe();
 
-    }, []);
-
-
-    // ==========================================
-    // SELECT ADDRESS
-    // ==========================================
-
-    function selectAddress(
-        address: UserAddress
-    ) {
-
-        setSelectedAddressId(
-            address.id
-        );
-
-
-        setCheckoutData({
-            fullName:
-                address.fullName,
-
-            email:
-                checkoutData.email || auth.currentUser?.email || '',
-
-            phone:
-                address.phone,
-
-            street:
-                address.street,
-
-            city:
-                address.city,
-
-            state:
-                address.state,
-
-            pinCode:
-                address.pinCode,
-        });
-
-    }
+    }, [selectAddress]);
 
 
     // ==========================================
@@ -346,6 +336,39 @@ export default function CheckoutPage() {
                                             item.quantity,
                                     })
                                 ),
+                            customer: {
+                                name:
+                                    effectiveCheckoutData.fullName,
+                                email:
+                                    effectiveCheckoutData.email,
+                                phone:
+                                    effectiveCheckoutData.phone,
+                            },
+                            shippingAddress: {
+                                addressId:
+                                    selectedAddressId,
+                                label:
+                                    selectedAddressId
+                                        ? addresses.find(
+                                            address =>
+                                                address.id ===
+                                                selectedAddressId
+                                        )?.label ||
+                                        null
+                                        : null,
+                                fullName:
+                                    effectiveCheckoutData.fullName,
+                                phone:
+                                    effectiveCheckoutData.phone,
+                                street:
+                                    effectiveCheckoutData.street,
+                                city:
+                                    effectiveCheckoutData.city,
+                                state:
+                                    effectiveCheckoutData.state,
+                                pinCode:
+                                    effectiveCheckoutData.pinCode,
+                            },
                         }),
                     }
                 );
@@ -370,8 +393,10 @@ export default function CheckoutPage() {
             // LOAD RAZORPAY CHECKOUT
             // ==================================
 
+            const windowWithRazorpay = window as unknown as WindowWithRazorpay;
+
             if (
-                !(window as any).Razorpay
+                !windowWithRazorpay.Razorpay
             ) {
 
                 await new Promise<void>(
@@ -410,8 +435,13 @@ export default function CheckoutPage() {
             await new Promise<void>(
                 (resolve, reject) => {
 
+                    if (!windowWithRazorpay.Razorpay) {
+                        reject(new Error('Razorpay SDK unavailable.'));
+                        return;
+                    }
+
                     const razorpay =
-                        new (window as any).Razorpay({
+                        new windowWithRazorpay.Razorpay({
 
                             key:
                                 process.env
@@ -456,7 +486,7 @@ export default function CheckoutPage() {
 
                             handler:
                                 async function (
-                                    paymentResponse: any
+                                    paymentResponse: RazorpayPaymentResponse
                                 ) {
 
                                     try {

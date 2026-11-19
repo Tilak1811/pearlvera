@@ -63,5 +63,17 @@ service cloud.firestore {
     match /paymentClaims/{paymentId} {
       allow read, write: if false;
     }
+
+    // Checkout intents:
+    // Internal server-authoritative checkout intent tracking. Restricted completely from direct client access.
+    match /checkoutIntents/{intentId} {
+      allow read, write: if false;
+    }
+
+    // Reconciliation cases:
+    // Internal exception, failed fulfillment, and refund tracking. Restricted completely from direct client access.
+    match /reconciliationCases/{caseId} {
+      allow read, write: if false;
+    }
   }
 }
