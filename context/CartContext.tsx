@@ -10,6 +10,7 @@ import {
 
 import { Product } from '@/lib/types';
 import { CartItem } from '@/lib/cart';
+import { trackAddToCart } from '@/lib/analytics';
 
 type CartContextType = {
     cart: CartItem[];
@@ -128,6 +129,14 @@ export function CartProvider({
         if (stock <= 0) {
             return;
         }
+
+        trackAddToCart({
+            item_id: String(product.id),
+            item_name: product.name,
+            price: product.price,
+            quantity: 1,
+            item_category: product.category,
+        });
 
 
         setCart((current) => {

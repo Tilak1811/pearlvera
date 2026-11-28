@@ -25,6 +25,7 @@ import { validateCheckoutSubmission } from '@/lib/checkoutValidation';
 import OrderSummary from '@/components/checkout/OrderSummary';
 
 import { useCart } from '@/hooks/useCart';
+import { trackBeginCheckout, trackPurchase } from '@/lib/analytics';
 
 import {
     getUserAddresses,
@@ -289,6 +290,17 @@ export default function CheckoutPage() {
 
             const total =
                 subtotal + shipping;
+
+            trackBeginCheckout(
+                cart.map((item) => ({
+                    item_id: String(item.id),
+                    item_name: item.name,
+                    price: item.price,
+                    quantity: item.quantity,
+                    item_category: item.category,
+                })),
+                total
+            );
 
 
 
@@ -680,7 +692,17 @@ export default function CheckoutPage() {
                                         const orderId =
                                             orderResult.orderId;
 
-
+                                        trackPurchase(
+                                            orderId,
+                                            cart.map((item) => ({
+                                                item_id: String(item.id),
+                                                item_name: item.name,
+                                                price: item.price,
+                                                quantity: item.quantity,
+                                                item_category: item.category,
+                                            })),
+                                            total
+                                        );
 
                                         // ==================================
                                         // SUCCESS
@@ -736,6 +758,25 @@ export default function CheckoutPage() {
 
                         });
 
+
+                    razorpay.on(
+                        'payment.failed',
+                        function (response: unknown) {
+                            const errorData = response as {
+                                error?: {
+                                    description?: string;
+                                    reason?: string;
+                                };
+                            };
+
+                            const failureMessage =
+                                errorData?.error?.description ||
+                                errorData?.error?.reason ||
+                                'Payment failed. Please try again.';
+
+                            reject(new Error(failureMessage));
+                        }
+                    );
 
                     razorpay.open();
 

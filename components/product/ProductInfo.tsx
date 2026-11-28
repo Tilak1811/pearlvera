@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Product } from '@/lib/types';
 
 import { useCart } from '@/hooks/useCart';
 import { useWishlist } from '@/hooks/useWishlist';
+import { trackViewItem } from '@/lib/analytics';
 
 import ProductAccordion from './ProductAccordion';
 
@@ -33,6 +34,22 @@ export default function ProductInfo({
 
     const [quantity, setQuantity] =
         useState(1);
+
+    const trackedProductIdRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (trackedProductIdRef.current === product.id) {
+            return;
+        }
+        trackedProductIdRef.current = product.id;
+
+        trackViewItem({
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            category: product.category,
+        });
+    }, [product.id, product.name, product.price, product.category]);
 
 
     // Make sure quantity stays valid

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Navbar from '@/components/layout/Navbar';
 import Hero from '@/components/home/Hero';
 import FeaturedCollections from '@/components/home/FeaturedCollections';
@@ -6,6 +7,16 @@ import Footer from '@/components/layout/Footer';
 import WhyChoose from '@/components/home/WhyChoose';
 import Testimonials from '@/components/home/Testimonials';
 import InstagramGallery from '@/components/home/InstagramGallery';
+
+
+export const metadata: Metadata = {
+    title: 'Pearlvera — Luxury Handcrafted Pearl & Beaded Purses',
+    description:
+        'Shop Pearlvera’s luxury collection of handcrafted pearl and beaded purses. Timeless elegance, artisanal craftsmanship, and feminine sophistication for every occasion.',
+    alternates: {
+        canonical: 'https://pearlvera.netlify.app',
+    },
+};
 
 export default function Home() {
   return (

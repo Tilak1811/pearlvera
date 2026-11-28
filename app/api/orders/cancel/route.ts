@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 
-const ADMIN_UID =
-    process.env.ADMIN_UID || 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+const ADMIN_UID = process.env.ADMIN_UID;
 
 type OrderItem = {
     productId?: unknown;
@@ -62,6 +61,13 @@ export async function POST(
         // ==========================================
         // ADMIN AUTHORIZATION
         // ==========================================
+
+        if (!ADMIN_UID) {
+            return NextResponse.json(
+                { error: 'Server admin configuration is missing.' },
+                { status: 500 }
+            );
+        }
 
         if (
             decodedToken.uid !== ADMIN_UID

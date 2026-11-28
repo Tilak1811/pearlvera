@@ -16,8 +16,7 @@ const razorpay = new Razorpay({
     key_secret: razorpayKeySecret,
 });
 
-const ADMIN_UID =
-    process.env.ADMIN_UID || 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+const ADMIN_UID = process.env.ADMIN_UID;
 
 export async function POST(
     request: NextRequest
@@ -75,6 +74,13 @@ export async function POST(
         // ==========================================
         // VERIFY ADMIN
         // ==========================================
+
+        if (!ADMIN_UID) {
+            return NextResponse.json(
+                { error: 'Server admin configuration is missing.' },
+                { status: 500 }
+            );
+        }
 
         if (
             decodedToken.uid !==
