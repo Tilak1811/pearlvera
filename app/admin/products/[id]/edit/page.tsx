@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 
 import {
     doc,
@@ -572,15 +573,16 @@ export default function EditProductPage({
                                                 Image Preview
                                             </p>
 
-                                            <img
-                                                src={form.image}
-                                                alt="Product preview"
-                                                className="h-64 w-full rounded-xl object-contain"
-                                                onError={(event) => {
-                                                    event.currentTarget.style.display =
-                                                        'none';
-                                                }}
-                                            />
+                                            <div className="relative h-64 w-full overflow-hidden rounded-xl bg-white">
+                                                <Image
+                                                    src={form.image}
+                                                    alt="Product preview"
+                                                    fill
+                                                    unoptimized
+                                                    sizes="(max-width: 768px) 100vw, 50vw"
+                                                    className="object-contain"
+                                                />
+                                            </div>
                                         </div>
                                     )}
                                 </Field>

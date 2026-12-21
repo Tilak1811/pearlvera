@@ -11,42 +11,42 @@ const images = [
 
 export default function InstagramGallery() {
     return (
-        <section className="bg-white py-24">
-            <div className="mx-auto max-w-7xl px-6">
+        <section className="bg-white py-14 sm:py-20 lg:py-24">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
 
-                <div className="mb-16 text-center">
+                <div className="mb-8 text-center sm:mb-16">
 
-                    <p className="uppercase tracking-[0.35em] text-stone-500">
+                    <p className="text-xs uppercase tracking-[0.35em] text-stone-500 sm:text-sm">
                         Follow Our Journey
                     </p>
 
                     <h2
-                        className="mt-3 text-5xl text-stone-900"
+                        className="mt-2 text-3xl text-stone-900 sm:mt-3 sm:text-4xl lg:text-5xl"
                         style={{ fontFamily: 'var(--font-playfair)' }}
                     >
                         @Pearlvera
                     </h2>
 
-                    <p className="mx-auto mt-5 max-w-2xl text-lg text-stone-600">
+                    <p className="mx-auto mt-3 max-w-2xl text-sm text-stone-600 sm:mt-5 sm:text-lg">
                         Discover how our handcrafted luxury bead purses become part of everyday elegance.
                     </p>
 
                 </div>
 
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
 
                     {images.map((image) => (
 
                         <div
                             key={image}
-                            className="group relative aspect-square overflow-hidden rounded-3xl"
+                            className="group relative aspect-square overflow-hidden rounded-2xl sm:rounded-3xl"
                         >
 
                             <Image
                                 src={image}
                                 alt="Pearlvera"
                                 fill
-                                sizes="33vw"
+                                sizes="(max-width: 1023px) 50vw, 33vw"
                                 className="object-cover transition duration-500 group-hover:scale-110"
                             />
 

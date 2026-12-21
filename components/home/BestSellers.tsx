@@ -2,14 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
-import {
-    collection,
-    getDocs,
-} from 'firebase/firestore';
-
 import ProductCard from '@/components/product/ProductCard';
 
-import { db } from '@/lib/firebase';
+import { fetchPublicProducts } from '@/lib/publicProducts';
 
 import type { Product } from '@/lib/types';
 
@@ -27,16 +22,7 @@ export default function BestSellers() {
 
             try {
 
-                const snapshot =
-                    await getDocs(
-                        collection(db, 'products')
-                    );
-
-                const data =
-                    snapshot.docs.map((document) => ({
-                        id: document.data().id ?? document.id,
-                        ...document.data(),
-                    })) as Product[];
+                const data = await fetchPublicProducts();
 
                 setProducts(data.slice(0, 4));
 
@@ -59,20 +45,20 @@ export default function BestSellers() {
     }, []);
 
     return (
-        <section className="bg-[#FAF8F5] py-24">
+        <section className="bg-[#FAF8F5] py-14 sm:py-20 lg:py-24">
 
-            <div className="mx-auto max-w-7xl px-6">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
 
                 {/* Heading */}
 
-                <div className="mb-14 text-center">
+                <div className="mb-8 text-center sm:mb-14">
 
-                    <p className="text-sm font-medium uppercase tracking-[0.3em] text-stone-600">
+                    <p className="text-xs font-medium uppercase tracking-[0.3em] text-stone-600 sm:text-sm">
                         Most Loved
                     </p>
 
                     <h2
-                        className="mt-3 text-5xl font-medium text-stone-900"
+                        className="mt-2 text-3xl font-medium text-stone-900 sm:mt-3 sm:text-4xl lg:text-5xl"
                         style={{
                             fontFamily:
                                 'var(--font-playfair)',
@@ -81,7 +67,7 @@ export default function BestSellers() {
                         Best Sellers
                     </h2>
 
-                    <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-stone-600">
+                    <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:mt-4 sm:text-base sm:leading-7">
                         Discover the handcrafted Pearlvera pieces loved
                         by our customers.
                     </p>
@@ -110,7 +96,7 @@ export default function BestSellers() {
 
                 ) : (
 
-                    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-8">
 
                         {products.map((product) => (
 

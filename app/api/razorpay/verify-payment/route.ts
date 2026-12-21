@@ -85,9 +85,12 @@ export async function POST(
         // ==================================
 
         if (
-            !razorpay_order_id ||
-            !razorpay_payment_id ||
-            !razorpay_signature
+            typeof razorpay_order_id !== 'string' ||
+            !razorpay_order_id.trim() ||
+            typeof razorpay_payment_id !== 'string' ||
+            !razorpay_payment_id.trim() ||
+            typeof razorpay_signature !== 'string' ||
+            !razorpay_signature.trim()
         ) {
             return NextResponse.json(
                 {
@@ -117,36 +120,26 @@ export async function POST(
                 )
                 .digest('hex');
 
+        const receivedSignatureBuffer =
+            Buffer.from(
+                razorpay_signature,
+                'utf8'
+            );
+
+        const expectedSignatureBuffer =
+            Buffer.from(
+                generatedSignature,
+                'utf8'
+            );
 
         if (
-            generatedSignature.length !==
-            razorpay_signature.length
+            receivedSignatureBuffer.length !==
+            expectedSignatureBuffer.length ||
+            !crypto.timingSafeEqual(
+                receivedSignatureBuffer,
+                expectedSignatureBuffer
+            )
         ) {
-            return NextResponse.json(
-                {
-                    verified: false,
-                    error:
-                        'Invalid payment signature.',
-                },
-                {
-                    status: 400,
-                }
-            );
-        }
-
-
-        const isValid =
-            crypto.timingSafeEqual(
-                Buffer.from(
-                    generatedSignature
-                ),
-                Buffer.from(
-                    razorpay_signature
-                )
-            );
-
-
-        if (!isValid) {
             return NextResponse.json(
                 {
                     verified: false,
@@ -214,16 +207,48 @@ export async function POST(
 
 
         // ==================================
+        // CHECK PAYMENT CURRENCY
+        // ==================================
+
+        if (payment.currency !== 'INR') {
+            return NextResponse.json(
+                {
+                    verified: false,
+                    error:
+                        'Payment currency must be INR.',
+                },
+                {
+                    status: 400,
+                }
+            );
+        }
+
+
+        // ==================================
         // CHECK PAYMENT AMOUNT
         // ==================================
 
         if (
             expectedAmount !== undefined
         ) {
+            const parsedExpected = Number(expectedAmount);
+
+            if (!Number.isFinite(parsedExpected) || parsedExpected <= 0) {
+                return NextResponse.json(
+                    {
+                        verified: false,
+                        error:
+                            'Invalid expected payment amount.',
+                    },
+                    {
+                        status: 400,
+                    }
+                );
+            }
 
             const expectedAmountInPaise =
                 Math.round(
-                    Number(expectedAmount) *
+                    parsedExpected *
                     100
                 );
 

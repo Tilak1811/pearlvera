@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { sendPasswordResetEmail } from 'firebase/auth';
 import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useAuth } from '@/context/AuthContext';
+import { auth } from '@/lib/firebase';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -23,8 +25,11 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] =
         useState(false);
+    const [resetLoading, setResetLoading] =
+        useState(false);
 
     const [error, setError] = useState('');
+    const [resetMessage, setResetMessage] = useState('');
 
     async function handleLogin(
         event: React.FormEvent<HTMLFormElement>
@@ -32,6 +37,7 @@ export default function LoginPage() {
         event.preventDefault();
 
         setError('');
+        setResetMessage('');
         setLoading(true);
 
         try {
@@ -39,11 +45,16 @@ export default function LoginPage() {
 
             router.push('/');
 
-        } catch (error: any) {
+        } catch (error: unknown) {
 
-            console.error(error);
+            const authCode =
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error
+                    ? String((error as { code?: unknown }).code ?? '')
+                    : '';
 
-            switch (error.code) {
+            switch (authCode) {
                 case 'auth/invalid-credential':
                     setError(
                         'Incorrect email or password.'
@@ -85,9 +96,55 @@ export default function LoginPage() {
         }
     }
 
+    async function handleForgotPassword() {
+        setError('');
+        setResetMessage('');
+
+        const trimmedEmail = email.trim();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+            setError(
+                'Please enter a valid email address first to reset your password.'
+            );
+            return;
+        }
+
+        setResetLoading(true);
+
+        try {
+            await sendPasswordResetEmail(auth, trimmedEmail);
+            setResetMessage(
+                'If an account exists for that email, a password reset link has been sent.'
+            );
+        } catch (error: unknown) {
+            const authCode =
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error
+                    ? String((error as { code?: unknown }).code ?? '')
+                    : '';
+
+            switch (authCode) {
+                case 'auth/invalid-email':
+                    setError('Please enter a valid email address.');
+                    break;
+                case 'auth/too-many-requests':
+                    setError('Too many attempts. Please try again later.');
+                    break;
+                default:
+                    setError(
+                        'Unable to send password reset email. Please try again.'
+                    );
+            }
+        } finally {
+            setResetLoading(false);
+        }
+    }
+
     async function handleGoogleLogin() {
 
         setError('');
+        setResetMessage('');
         setGoogleLoading(true);
 
         try {
@@ -96,21 +153,44 @@ export default function LoginPage() {
 
             router.push('/');
 
-        } catch (error: any) {
+        } catch (error: unknown) {
 
-            console.error(error);
+            const authCode =
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error
+                    ? String((error as { code?: unknown }).code ?? '')
+                    : '';
 
-            if (
-                error.code ===
-                'auth/popup-closed-by-user'
-            ) {
-                setError(
-                    'Google sign-in was cancelled.'
-                );
-            } else {
-                setError(
-                    'Unable to sign in with Google.'
-                );
+            switch (authCode) {
+                case 'auth/popup-closed-by-user':
+                    setError(
+                        'Google sign-in was cancelled.'
+                    );
+                    break;
+
+                case 'auth/popup-blocked':
+                    setError(
+                        'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
+                    );
+                    break;
+
+                case 'auth/cancelled-popup-request':
+                    setError(
+                        'A sign-in window is already open. Please complete or close it and try again.'
+                    );
+                    break;
+
+                case 'auth/unauthorized-domain':
+                    setError(
+                        'Google sign-in is not authorized for this domain. Please try again later or use email and password.'
+                    );
+                    break;
+
+                default:
+                    setError(
+                        'Unable to sign in with Google.'
+                    );
             }
 
         } finally {
@@ -123,20 +203,20 @@ export default function LoginPage() {
 
             <Navbar />
 
-            <main className="flex min-h-[calc(100vh-80px)] items-center justify-center px-6 py-16">
+            <main className="flex min-h-[calc(100vh-80px)] items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
 
                 <div className="w-full max-w-md">
 
                     {/* Header */}
 
-                    <div className="mb-10 text-center">
+                    <div className="mb-8 text-center sm:mb-10">
 
                         <p className="text-xs font-medium uppercase tracking-[0.35em] text-stone-500">
                             Welcome Back
                         </p>
 
                         <h1
-                            className="mt-4 text-5xl font-medium text-stone-900"
+                            className="mt-3 text-3xl font-medium text-stone-900 sm:mt-4 sm:text-5xl"
                             style={{
                                 fontFamily:
                                     'var(--font-playfair)',
@@ -145,7 +225,7 @@ export default function LoginPage() {
                             Sign In
                         </h1>
 
-                        <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-stone-600">
+                        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-stone-600 sm:mt-4">
                             Sign in to your Pearlvera account
                             and continue your journey.
                         </p>
@@ -154,7 +234,7 @@ export default function LoginPage() {
 
                     {/* Card */}
 
-                    <div className="rounded-[32px] border border-stone-200 bg-white p-8 shadow-sm sm:p-10">
+                    <div className="rounded-[32px] border border-stone-200 bg-white p-6 shadow-sm sm:p-10">
 
                         <form
                             onSubmit={handleLogin}
@@ -213,9 +293,13 @@ export default function LoginPage() {
 
                                     <button
                                         type="button"
-                                        className="text-xs text-stone-500 transition hover:text-stone-900"
+                                        onClick={handleForgotPassword}
+                                        disabled={resetLoading}
+                                        className="inline-flex min-h-11 items-center px-2 -mr-2 text-xs text-stone-500 transition hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-60"
                                     >
-                                        Forgot password?
+                                        {resetLoading
+                                            ? 'Sending reset link...'
+                                            : 'Forgot password?'}
                                     </button>
 
                                 </div>
@@ -259,7 +343,7 @@ export default function LoginPage() {
                                                 ? 'Hide password'
                                                 : 'Show password'
                                         }
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 transition hover:text-stone-900"
+                                        className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-stone-400 transition hover:text-stone-900"
                                     >
                                         {showPassword ? (
                                             <EyeOff size={18} />
@@ -272,11 +356,29 @@ export default function LoginPage() {
 
                             </div>
 
+                            {/* Success */}
+
+                            {resetMessage && (
+
+                                <div
+                                    role="status"
+                                    aria-live="polite"
+                                    className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                                >
+                                    {resetMessage}
+                                </div>
+
+                            )}
+
                             {/* Error */}
 
                             {error && (
 
-                                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                <div
+                                    role="alert"
+                                    aria-live="polite"
+                                    className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                                >
                                     {error}
                                 </div>
 
@@ -331,13 +433,13 @@ export default function LoginPage() {
 
                         {/* Signup */}
 
-                        <p className="mt-8 text-center text-sm text-stone-600">
+                        <p className="mt-6 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm text-stone-600">
 
-                            Don't have an account?{' '}
+                            Don&apos;t have an account?{' '}
 
                             <Link
                                 href="/signup"
-                                className="font-medium text-stone-900 underline underline-offset-4 transition hover:text-stone-600"
+                                className="inline-flex min-h-11 items-center px-1 font-medium text-stone-900 underline underline-offset-4 transition hover:text-stone-600"
                             >
                                 Create one
                             </Link>

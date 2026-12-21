@@ -23,30 +23,30 @@ const testimonials = [
 
 export default function Testimonials() {
     return (
-        <section className="bg-[#FAF8F5] py-24">
-            <div className="mx-auto max-w-7xl px-6">
+        <section className="bg-[#FAF8F5] py-14 sm:py-20 lg:py-24">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
 
-                <div className="mb-16 text-center">
-                    <p className="uppercase tracking-[0.35em] text-stone-500">
+                <div className="mb-8 text-center sm:mb-16">
+                    <p className="text-xs uppercase tracking-[0.35em] text-stone-500 sm:text-sm">
                         Customer Love
                     </p>
 
                     <h2
-                        className="mt-3 text-5xl text-stone-900"
+                        className="mt-2 text-3xl text-stone-900 sm:mt-3 sm:text-4xl lg:text-5xl"
                         style={{ fontFamily: 'var(--font-playfair)' }}
                     >
                         Loved by Our Customers
                     </h2>
                 </div>
 
-                <div className="grid gap-8 lg:grid-cols-3">
+                <div className="grid gap-5 sm:gap-8 lg:grid-cols-3">
 
                     {testimonials.map((item) => (
                         <div
                             key={item.name}
-                            className="rounded-3xl bg-white p-8 shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl"
+                            className="flex h-full flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl sm:p-8"
                         >
-                            <div className="mb-5 flex">
+                            <div className="mb-4 flex sm:mb-5">
                                 {[...Array(5)].map((_, index) => (
                                     <Star
                                         key={index}
@@ -56,11 +56,11 @@ export default function Testimonials() {
                                 ))}
                             </div>
 
-                            <p className="leading-8 text-stone-600 italic">
-                                "{item.review}"
+                            <p className="text-sm leading-7 text-stone-600 italic sm:text-base sm:leading-8">
+                                &ldquo;{item.review}&rdquo;
                             </p>
 
-                            <div className="mt-8">
+                            <div className="mt-auto pt-5 sm:pt-8">
                                 <h3 className="text-lg font-semibold text-stone-900">
                                     {item.name}
                                 </h3>

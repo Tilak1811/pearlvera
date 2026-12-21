@@ -20,6 +20,7 @@ import {
 } from 'firebase/auth';
 
 import { auth } from '@/lib/firebase';
+import { ensureUserProfile } from '@/lib/userProfile';
 
 type AuthContextType = {
     user: User | null;
@@ -64,6 +65,16 @@ export function AuthProvider({
             (currentUser) => {
                 setUser(currentUser);
                 setLoading(false);
+
+                if (currentUser) {
+                    ensureUserProfile({
+                        uid: currentUser.uid,
+                        email: currentUser.email,
+                        displayName: currentUser.displayName,
+                    }).catch((err) => {
+                        console.error('Failed to ensure user profile on auth change:', err);
+                    });
+                }
             }
         );
 
@@ -86,6 +97,16 @@ export function AuthProvider({
             await updateProfile(result.user, {
                 displayName: name.trim(),
             });
+        }
+
+        try {
+            await ensureUserProfile({
+                uid: result.user.uid,
+                email: result.user.email,
+                displayName: name?.trim() || null,
+            });
+        } catch (profileError) {
+            console.error('Failed to initialize user profile on sign up:', profileError);
         }
 
         return result.user;
@@ -111,6 +132,16 @@ export function AuthProvider({
                 auth,
                 googleProvider
             );
+
+        try {
+            await ensureUserProfile({
+                uid: result.user.uid,
+                email: result.user.email,
+                displayName: result.user.displayName,
+            });
+        } catch (profileError) {
+            console.error('Failed to ensure user profile on Google login:', profileError);
+        }
 
         return result.user;
     }

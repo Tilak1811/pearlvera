@@ -75,12 +75,12 @@ function OrderSuccessContent() {
                                 className="text-stone-700"
                             />
 
-                            <h3 className="mt-4 font-semibold text-stone-900">
+                            <h2 className="mt-4 font-semibold text-stone-900">
                                 Order Processing
-                            </h3>
+                            </h2>
 
                             <p className="mt-2 text-sm leading-6 text-stone-500">
-                                We're preparing your order with care.
+                                We&apos;re preparing your order with care.
                             </p>
 
                         </div>
@@ -92,9 +92,9 @@ function OrderSuccessContent() {
                                 className="text-stone-700"
                             />
 
-                            <h3 className="mt-4 font-semibold text-stone-900">
+                            <h2 className="mt-4 font-semibold text-stone-900">
                                 Free Shipping
-                            </h3>
+                            </h2>
 
                             <p className="mt-2 text-sm leading-6 text-stone-500">
                                 Your order will be shipped across India.
