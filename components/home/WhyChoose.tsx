@@ -34,17 +34,17 @@ const features = [
 
 export default function WhyChoose() {
     return (
-        <section className="bg-white py-24">
-            <div className="mx-auto max-w-7xl px-6">
+        <section className="bg-white py-14 sm:py-20 lg:py-24">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
 
-                <div className="mb-16 text-center">
+                <div className="mb-8 text-center sm:mb-16">
 
-                    <p className="uppercase tracking-[0.35em] text-stone-500">
+                    <p className="text-xs uppercase tracking-[0.35em] text-stone-500 sm:text-sm">
                         Why Pearlvera
                     </p>
 
                     <h2
-                        className="mt-3 text-5xl text-stone-900"
+                        className="mt-2 text-3xl text-stone-900 sm:mt-3 sm:text-4xl lg:text-5xl"
                         style={{
                             fontFamily: 'var(--font-playfair)',
                         }}
@@ -54,7 +54,7 @@ export default function WhyChoose() {
 
                 </div>
 
-                <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
 
                     {features.map((feature) => {
 
@@ -63,19 +63,19 @@ export default function WhyChoose() {
                         return (
                             <div
                                 key={feature.title}
-                                className="rounded-3xl border border-stone-200 bg-[#FAF8F5] p-8 transition hover:-translate-y-2 hover:shadow-xl"
+                                className="rounded-3xl border border-stone-200 bg-[#FAF8F5] p-6 transition hover:-translate-y-2 hover:shadow-xl sm:p-8"
                             >
 
                                 <Icon
-                                    size={36}
-                                    className="text-stone-900"
+                                    size={32}
+                                    className="text-stone-900 sm:h-9 sm:w-9"
                                 />
 
-                                <h3 className="mt-6 text-2xl font-semibold text-stone-900">
+                                <h3 className="mt-4 text-xl font-semibold text-stone-900 sm:mt-6 sm:text-2xl">
                                     {feature.title}
                                 </h3>
 
-                                <p className="mt-4 leading-7 text-stone-600">
+                                <p className="mt-2 text-sm leading-6 text-stone-600 sm:mt-4 sm:text-base sm:leading-7">
                                     {feature.description}
                                 </p>
 

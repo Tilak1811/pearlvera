@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 import {
     doc,
@@ -163,8 +164,6 @@ export default function OrderDetailsPage() {
 
 
         if (!orderId) {
-            setError('Order ID is missing from the URL.');
-            setLoading(false);
             return;
         }
 
@@ -173,9 +172,6 @@ export default function OrderDetailsPage() {
             'orders',
             orderId
         );
-
-        setLoading(true);
-        setError('');
 
         const unsubscribe = onSnapshot(
             orderRef,
@@ -354,14 +350,17 @@ export default function OrderDetailsPage() {
     };
 
 
+    const missingOrderId = !authLoading && Boolean(user) && !params.id;
+    const effectiveLoading = authLoading || (Boolean(params.id) && loading);
+    const effectiveError = missingOrderId
+        ? 'Order ID is missing from the URL.'
+        : error;
+
     // ==========================================
     // LOADING
     // ==========================================
 
-    if (
-        authLoading ||
-        loading
-    ) {
+    if (effectiveLoading) {
 
         return (
 
@@ -389,7 +388,7 @@ export default function OrderDetailsPage() {
     // ==========================================
 
     if (
-        error ||
+        effectiveError ||
         !order
     ) {
 
@@ -409,7 +408,7 @@ export default function OrderDetailsPage() {
 
 
                         <h1 className="mt-5 text-3xl font-semibold text-stone-900">
-                            {error || 'Order not found.'}
+                            {effectiveError || 'Order not found.'}
                         </h1>
 
 
@@ -788,14 +787,17 @@ export default function OrderDetailsPage() {
 
                                             {/* IMAGE */}
 
-                                            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-stone-100">
+                                            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-stone-100">
 
                                                 {item.image ? (
 
-                                                    <img
+                                                    <Image
                                                         src={item.image}
                                                         alt={item.name}
-                                                        className="h-full w-full object-contain"
+                                                        fill
+                                                        sizes="96px"
+                                                        loading="lazy"
+                                                        className="object-contain"
                                                     />
 
                                                 ) : (

@@ -6,6 +6,7 @@ import {
     useState,
 } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 
 import {
@@ -151,123 +152,58 @@ function AdminOrdersContent() {
     // ==========================================
 
     useEffect(() => {
-
-        if (authLoading) {
+        if (authLoading || !user) {
             return;
         }
 
-        if (!user) {
-            return;
+        let cancelled = false;
+        const requestedOrderId = searchParams.get('order');
+
+        async function loadOrders() {
+            try {
+                setLoading(true);
+
+                const ordersRef = collection(db, 'orders');
+                const ordersQuery = query(
+                    ordersRef,
+                    orderBy('createdAt', 'desc')
+                );
+                const snapshot = await getDocs(ordersQuery);
+
+                if (cancelled) {
+                    return;
+                }
+
+                const data: Order[] = snapshot.docs.map((item) => ({
+                    ...item.data(),
+                    id: item.id,
+                })) as Order[];
+
+                setOrders(data);
+
+                if (requestedOrderId) {
+                    const matched = data.find(
+                        (item) => item.id === requestedOrderId
+                    );
+                    if (matched) {
+                        setSelectedOrder((current) => current ?? matched);
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load admin orders:', error);
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
         }
 
         loadOrders();
 
-    }, [
-        authLoading,
-        user,
-    ]);
-
-
-    async function loadOrders() {
-
-        try {
-
-            setLoading(true);
-
-
-            const ordersRef =
-                collection(
-                    db,
-                    'orders'
-                );
-
-
-            const ordersQuery =
-                query(
-                    ordersRef,
-                    orderBy(
-                        'createdAt',
-                        'desc'
-                    )
-                );
-
-
-            const snapshot =
-                await getDocs(
-                    ordersQuery
-                );
-
-
-            const data: Order[] =
-                snapshot.docs.map(
-                    (item) => ({
-                        ...item.data(),
-                        id: item.id,
-                    })
-                ) as Order[];
-
-
-            setOrders(data);
-
-        } catch (error) {
-
-            console.error(
-                'Failed to load admin orders:',
-                error
-            );
-
-        } finally {
-
-            setLoading(false);
-
-        }
-
-    }
-
-
-    // ==========================================
-    // OPEN ORDER FROM URL
-    // ==========================================
-
-    useEffect(() => {
-
-        if (loading) {
-            return;
-        }
-
-
-        if (orders.length === 0) {
-            return;
-        }
-
-
-        const orderId =
-            searchParams.get('order');
-
-
-        if (!orderId) {
-            return;
-        }
-
-
-        const order =
-            orders.find(
-                (item) =>
-                    item.id === orderId
-            );
-
-
-        if (order) {
-
-            setSelectedOrder(order);
-
-        }
-
-    }, [
-        loading,
-        orders,
-        searchParams,
-    ]);
+        return () => {
+            cancelled = true;
+        };
+    }, [authLoading, user, searchParams]);
 
 
     // ==========================================
@@ -1284,10 +1220,13 @@ function AdminOrdersContent() {
 
                                                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F7F3EE]">
 
-                                                    <img
+                                                    <Image
                                                         src={item.image}
                                                         alt={item.name}
-                                                        className="h-full w-full object-cover"
+                                                        fill
+                                                        sizes="64px"
+                                                        loading="lazy"
+                                                        className="object-cover"
                                                     />
 
                                                 </div>

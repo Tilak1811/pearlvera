@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 import {
     collection,
@@ -281,7 +282,7 @@ export default function OrdersPage() {
                             </h2>
 
                             <p className="mx-auto mt-3 max-w-md text-stone-500">
-                                You haven't placed an order
+                                You haven&apos;t placed an order
                                 with Pearlvera yet.
                             </p>
 
@@ -380,18 +381,21 @@ export default function OrdersPage() {
                                                             className="flex gap-4 border-b border-stone-100 pb-5"
                                                         >
 
-                                                            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-stone-100">
+                                                            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-stone-100">
 
                                                                 {item.image ? (
 
-                                                                    <img
+                                                                    <Image
                                                                         src={
                                                                             item.image
                                                                         }
                                                                         alt={
                                                                             item.name
                                                                         }
-                                                                        className="h-full w-full object-contain"
+                                                                        fill
+                                                                        sizes="80px"
+                                                                        loading="lazy"
+                                                                        className="object-contain"
                                                                     />
 
                                                                 ) : (

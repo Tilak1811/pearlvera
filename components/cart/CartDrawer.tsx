@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X, Trash2, Plus, Minus } from 'lucide-react';
@@ -23,11 +24,102 @@ export default function CartDrawer({
         decreaseQuantity,
     } = useCart();
 
+    const drawerRef = useRef<HTMLElement | null>(null);
+    const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+    const previousFocusRef = useRef<HTMLElement | null>(null);
+
     const subtotal = cart.reduce(
         (total, item) =>
             total + item.price * item.quantity,
         0
     );
+
+    useEffect(() => {
+        if (!open) return;
+
+        const scrollY = window.scrollY;
+        const { style: bodyStyle } = document.body;
+        const { style: htmlStyle } = document.documentElement;
+
+        const prevBodyOverflow = bodyStyle.overflow;
+        const prevBodyPosition = bodyStyle.position;
+        const prevBodyTop = bodyStyle.top;
+        const prevBodyLeft = bodyStyle.left;
+        const prevBodyRight = bodyStyle.right;
+        const prevBodyWidth = bodyStyle.width;
+        const prevHtmlOverflow = htmlStyle.overflow;
+        const prevHtmlOverscroll = htmlStyle.overscrollBehavior;
+
+        htmlStyle.overflow = 'hidden';
+        htmlStyle.overscrollBehavior = 'none';
+        bodyStyle.overflow = 'hidden';
+        bodyStyle.position = 'fixed';
+        bodyStyle.top = `-${scrollY}px`;
+        bodyStyle.left = '0';
+        bodyStyle.right = '0';
+        bodyStyle.width = '100%';
+
+        previousFocusRef.current = document.activeElement as HTMLElement | null;
+
+        const focusTimer = window.setTimeout(() => {
+            closeButtonRef.current?.focus();
+        }, 0);
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                onClose();
+                return;
+            }
+
+            if (event.key === 'Tab' && drawerRef.current) {
+                const focusable = Array.from(
+                    drawerRef.current.querySelectorAll<HTMLElement>(
+                        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+                    )
+                );
+
+                if (focusable.length === 0) return;
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+
+                if (event.shiftKey) {
+                    if (
+                        document.activeElement === first ||
+                        !drawerRef.current.contains(document.activeElement)
+                    ) {
+                        event.preventDefault();
+                        last.focus();
+                    }
+                } else if (
+                    document.activeElement === last ||
+                    !drawerRef.current.contains(document.activeElement)
+                ) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            window.clearTimeout(focusTimer);
+            window.removeEventListener('keydown', handleKeyDown);
+
+            htmlStyle.overflow = prevHtmlOverflow;
+            htmlStyle.overscrollBehavior = prevHtmlOverscroll;
+            bodyStyle.overflow = prevBodyOverflow;
+            bodyStyle.position = prevBodyPosition;
+            bodyStyle.top = prevBodyTop;
+            bodyStyle.left = prevBodyLeft;
+            bodyStyle.right = prevBodyRight;
+            bodyStyle.width = prevBodyWidth;
+
+            window.scrollTo(0, scrollY);
+            previousFocusRef.current?.focus();
+        };
+    }, [open, onClose]);
 
     return (
         <AnimatePresence>
@@ -46,6 +138,10 @@ export default function CartDrawer({
                     {/* Drawer */}
 
                     <motion.aside
+                        ref={drawerRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Shopping bag"
                         initial={{ x: '100%' }}
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
@@ -54,12 +150,12 @@ export default function CartDrawer({
                             stiffness: 280,
                             damping: 30,
                         }}
-                        className="fixed right-0 top-0 z-50 flex h-screen w-full max-w-md flex-col bg-[#FCFBF9] shadow-2xl"
+                        className="fixed right-0 top-0 z-50 flex h-dvh w-full max-w-md flex-col bg-[#FCFBF9] shadow-2xl"
                     >
 
                         {/* Header */}
 
-                        <div className="flex items-center justify-between border-b border-stone-200 px-6 py-5">
+                        <div className="flex items-center justify-between border-b border-stone-200 px-4 py-4 sm:px-6 sm:py-5">
 
                             <div>
                                 <p className="text-[10px] uppercase tracking-[0.3em] text-stone-400">
@@ -67,7 +163,7 @@ export default function CartDrawer({
                                 </p>
 
                                 <h2
-                                    className="mt-1 text-3xl text-stone-900"
+                                    className="mt-1 text-2xl text-stone-900 sm:text-3xl"
                                     style={{
                                         fontFamily:
                                             'var(--font-playfair)',
@@ -78,10 +174,11 @@ export default function CartDrawer({
                             </div>
 
                             <button
+                                ref={closeButtonRef}
                                 type="button"
                                 onClick={onClose}
                                 aria-label="Close shopping bag"
-                                className="rounded-full p-2 text-stone-600 transition hover:bg-stone-100 hover:text-black"
+                                className="flex h-11 w-11 items-center justify-center rounded-full text-stone-600 transition hover:bg-stone-100 hover:text-black"
                             >
                                 <X size={22} />
                             </button>
@@ -90,11 +187,11 @@ export default function CartDrawer({
 
                         {/* Cart Items */}
 
-                        <div className="flex-1 overflow-y-auto px-6 py-6">
+                        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
 
                             {cart.length === 0 ? (
 
-                                <div className="mt-24 text-center">
+                                <div className="mt-16 text-center sm:mt-24">
 
                                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-stone-100">
                                         <span className="text-2xl">♡</span>
@@ -112,7 +209,7 @@ export default function CartDrawer({
                                     <Link
                                         href="/shop"
                                         onClick={onClose}
-                                        className="mt-7 inline-flex rounded-full bg-stone-900 px-7 py-3 text-sm font-medium text-white transition hover:bg-black"
+                                        className="mt-7 inline-flex min-h-11 items-center justify-center rounded-full bg-stone-900 px-7 py-3 text-sm font-medium text-white transition hover:bg-black"
                                     >
                                         Explore Collection
                                     </Link>
@@ -148,9 +245,9 @@ export default function CartDrawer({
 
                                             <div className="flex min-w-0 flex-1 flex-col">
 
-                                                <div className="flex items-start justify-between gap-3">
+                                                <div className="flex items-start justify-between gap-2">
 
-                                                    <div>
+                                                    <div className="min-w-0">
                                                         <h3 className="text-base font-semibold text-stone-900">
                                                             {item.name}
                                                         </h3>
@@ -166,14 +263,14 @@ export default function CartDrawer({
                                                             removeFromCart(item.id)
                                                         }
                                                         aria-label={`Remove ${item.name}`}
-                                                        className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-red-500"
+                                                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-red-500"
                                                     >
                                                         <Trash2 size={17} />
                                                     </button>
 
                                                 </div>
 
-                                                <p className="mt-3 text-base font-semibold text-stone-900">
+                                                <p className="mt-2 text-base font-semibold text-stone-900 sm:mt-3">
                                                     ₹ {item.price.toLocaleString()}
                                                 </p>
 
@@ -190,8 +287,8 @@ export default function CartDrawer({
                                                                     item.id
                                                                 )
                                                             }
-                                                            aria-label="Decrease quantity"
-                                                            className="flex h-8 w-8 items-center justify-center text-stone-600 transition hover:text-black"
+                                                            aria-label={`Decrease quantity of ${item.name}`}
+                                                            className="flex h-11 w-11 items-center justify-center text-stone-600 transition hover:text-black"
                                                         >
                                                             <Minus size={14} />
                                                         </button>
@@ -207,8 +304,8 @@ export default function CartDrawer({
                                                                     item.id
                                                                 )
                                                             }
-                                                            aria-label="Increase quantity"
-                                                            className="flex h-8 w-8 items-center justify-center text-stone-600 transition hover:text-black"
+                                                            aria-label={`Increase quantity of ${item.name}`}
+                                                            className="flex h-11 w-11 items-center justify-center text-stone-600 transition hover:text-black"
                                                         >
                                                             <Plus size={14} />
                                                         </button>
@@ -233,7 +330,7 @@ export default function CartDrawer({
 
                         {cart.length > 0 && (
 
-                            <div className="border-t border-stone-200 bg-[#FCFBF9] p-6">
+                            <div className="border-t border-stone-200 bg-[#FCFBF9] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
 
                                 {/* Shipping */}
 

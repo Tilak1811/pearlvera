@@ -17,11 +17,14 @@ import type { Product } from '@/lib/types';
 
 type ProductCardProps = {
     product: Product;
+    headingAs?: 'h2' | 'h3';
 };
 
 export default function ProductCard({
     product,
+    headingAs = 'h3',
 }: ProductCardProps) {
+    const TitleHeading = headingAs;
 
     const { addToCart } = useCart();
 
@@ -122,7 +125,7 @@ export default function ProductCard({
             transition={{
                 duration: 0.3,
             }}
-            className="group overflow-hidden rounded-[32px] border border-stone-200 bg-white shadow-sm transition-all duration-500 hover:shadow-2xl"
+            className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-all duration-500 hover:shadow-2xl sm:rounded-[32px]"
         >
 
 
@@ -145,14 +148,14 @@ export default function ProductCard({
                             src={productImage}
                             alt={product.name}
                             fill
-                            sizes="(max-width: 768px) 100vw, 25vw"
-                            className="object-contain p-8 transition duration-700 group-hover:scale-110"
+                            sizes="(max-width: 1023px) 50vw, 25vw"
+                            className="object-contain p-3 transition duration-700 group-hover:scale-110 sm:p-8"
                         />
 
 
                         {/* CATEGORY */}
 
-                        <span className="absolute left-5 top-5 rounded-full bg-white/95 px-4 py-2 text-xs uppercase tracking-[0.2em] text-stone-700 shadow">
+                        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] uppercase tracking-[0.15em] text-stone-700 shadow sm:left-5 sm:top-5 sm:px-4 sm:py-2 sm:text-xs sm:tracking-[0.2em]">
 
                             {product.category}
 
@@ -165,7 +168,7 @@ export default function ProductCard({
 
                             <div className="absolute inset-0 flex items-center justify-center bg-black/10">
 
-                                <span className="rounded-full bg-white px-5 py-2 text-xs font-medium uppercase tracking-[0.15em] text-stone-900 shadow">
+                                <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-stone-900 shadow sm:px-5 sm:py-2 sm:text-xs">
 
                                     Out of Stock
 
@@ -192,7 +195,7 @@ export default function ProductCard({
                             ? `Remove ${product.name} from wishlist`
                             : `Add ${product.name} to wishlist`
                     }
-                    className="absolute right-5 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md transition duration-300 hover:scale-110"
+                    className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md transition duration-300 hover:scale-110 sm:right-5 sm:top-5"
                 >
 
                     <Heart
@@ -213,20 +216,30 @@ export default function ProductCard({
 
                 {!isOutOfStock && (
 
-                    <Link
-                        href={productUrl}
-                        className="absolute inset-x-0 bottom-6 z-10 flex justify-center opacity-0 transition duration-300 group-hover:opacity-100"
-                    >
-
-                        <span className="flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-stone-900 shadow-lg transition hover:bg-stone-900 hover:text-white">
-
+                    <>
+                        <Link
+                            href={productUrl}
+                            aria-label={`Quick view ${product.name}`}
+                            className="absolute bottom-2 right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-stone-900 shadow-md transition hover:bg-stone-900 hover:text-white lg:hidden"
+                        >
                             <Eye size={18} />
+                        </Link>
 
-                            Quick View
+                        <Link
+                            href={productUrl}
+                            className="absolute inset-x-0 bottom-6 z-10 hidden justify-center opacity-0 transition duration-300 group-hover:opacity-100 lg:flex"
+                        >
 
-                        </span>
+                            <span className="flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-stone-900 shadow-lg transition hover:bg-stone-900 hover:text-white">
 
-                    </Link>
+                                <Eye size={18} />
+
+                                Quick View
+
+                            </span>
+
+                        </Link>
+                    </>
 
                 )}
 
@@ -237,22 +250,22 @@ export default function ProductCard({
                 PRODUCT INFO
             ================================== */}
 
-            <div className="p-6">
+            <div className="flex flex-1 flex-col p-3.5 sm:p-6">
 
 
                 {/* ==================================
                     RATING
                 ================================== */}
 
-                <div className="mb-3 flex items-center gap-2">
+                <div className="mb-1.5 flex items-center gap-1.5 sm:mb-3 sm:gap-2">
 
                     <Star
-                        size={16}
-                        className="fill-yellow-400 text-yellow-400"
+                        size={14}
+                        className="fill-yellow-400 text-yellow-400 sm:h-4 sm:w-4"
                     />
 
 
-                    <span className="text-sm text-stone-700">
+                    <span className="text-xs text-stone-700 sm:text-sm">
 
                         {productRating > 0
                             ? productRating.toFixed(1)
@@ -263,7 +276,7 @@ export default function ProductCard({
 
                     {productReviews > 0 && (
 
-                        <span className="text-sm text-stone-500">
+                        <span className="text-xs text-stone-500 sm:text-sm">
 
                             ({productReviews}{' '}
                             {productReviews === 1
@@ -285,8 +298,8 @@ export default function ProductCard({
                     href={productUrl}
                 >
 
-                    <h3
-                        className="text-2xl text-stone-900 transition hover:text-stone-600"
+                    <TitleHeading
+                        className="line-clamp-2 text-base leading-snug text-stone-900 transition hover:text-stone-600 sm:text-2xl sm:leading-normal"
                         style={{
                             fontFamily:
                                 'var(--font-playfair)',
@@ -295,7 +308,7 @@ export default function ProductCard({
 
                         {product.name}
 
-                    </h3>
+                    </TitleHeading>
 
                 </Link>
 
@@ -304,7 +317,7 @@ export default function ProductCard({
                     PRICE
                 ================================== */}
 
-                <p className="mt-3 text-2xl font-semibold text-stone-900">
+                <p className="mt-1.5 text-base font-semibold text-stone-900 sm:mt-3 sm:text-2xl">
 
                     ₹{' '}
 
@@ -322,7 +335,7 @@ export default function ProductCard({
                 {productStock > 0 &&
                     productStock <= 5 && (
 
-                        <p className="mt-2 text-xs font-medium text-amber-600">
+                        <p className="mb-3 mt-1.5 text-[11px] font-medium text-amber-600 sm:mb-6 sm:mt-2 sm:text-xs">
 
                             Only {productStock}{' '}
                             {productStock === 1
@@ -334,6 +347,10 @@ export default function ProductCard({
 
                     )}
 
+                {!(productStock > 0 && productStock <= 5) && (
+                    <div className="mb-3 sm:mb-6" />
+                )}
+
 
                 {/* ==================================
                     ADD TO CART
@@ -343,14 +360,15 @@ export default function ProductCard({
                     type="button"
                     onClick={handleAddToCart}
                     disabled={isOutOfStock}
-                    className={`mt-6 flex w-full items-center justify-center gap-2 rounded-full py-4 font-medium transition duration-300 active:scale-[0.98] ${isOutOfStock
+                    className={`mt-auto flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition duration-300 active:scale-[0.98] sm:gap-2 sm:py-4 sm:text-base ${isOutOfStock
                             ? 'cursor-not-allowed bg-stone-200 text-stone-400'
                             : 'bg-stone-900 text-white hover:bg-black'
                         }`}
                 >
 
                     <ShoppingBag
-                        size={18}
+                        size={16}
+                        className="sm:h-[18px] sm:w-[18px]"
                     />
 
 

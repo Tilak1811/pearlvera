@@ -58,10 +58,15 @@ export default function SignupPage() {
 
             router.push('/');
 
-        } catch (error: any) {
-            console.error(error);
+        } catch (error: unknown) {
+            const authCode =
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error
+                    ? String((error as { code?: unknown }).code ?? '')
+                    : '';
 
-            switch (error.code) {
+            switch (authCode) {
                 case 'auth/email-already-in-use':
                     setError(
                         'An account already exists with this email.'
@@ -99,20 +104,43 @@ export default function SignupPage() {
 
             router.push('/');
 
-        } catch (error: any) {
-            console.error(error);
+        } catch (error: unknown) {
+            const authCode =
+                typeof error === 'object' &&
+                error !== null &&
+                'code' in error
+                    ? String((error as { code?: unknown }).code ?? '')
+                    : '';
 
-            if (
-                error.code ===
-                'auth/popup-closed-by-user'
-            ) {
-                setError(
-                    'Google sign-up was cancelled.'
-                );
-            } else {
-                setError(
-                    'Unable to continue with Google.'
-                );
+            switch (authCode) {
+                case 'auth/popup-closed-by-user':
+                    setError(
+                        'Google sign-up was cancelled.'
+                    );
+                    break;
+
+                case 'auth/popup-blocked':
+                    setError(
+                        'Your browser blocked the Google sign-up popup. Please allow popups for this site and try again.'
+                    );
+                    break;
+
+                case 'auth/cancelled-popup-request':
+                    setError(
+                        'A sign-up window is already open. Please complete or close it and try again.'
+                    );
+                    break;
+
+                case 'auth/unauthorized-domain':
+                    setError(
+                        'Google sign-up is not authorized for this domain. Please try again later or create an account with email.'
+                    );
+                    break;
+
+                default:
+                    setError(
+                        'Unable to continue with Google.'
+                    );
             }
         } finally {
             setGoogleLoading(false);
@@ -124,20 +152,20 @@ export default function SignupPage() {
 
             <Navbar />
 
-            <main className="flex min-h-[calc(100vh-80px)] items-center justify-center px-6 py-16">
+            <main className="flex min-h-[calc(100vh-80px)] items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
 
                 <div className="w-full max-w-md">
 
                     {/* Header */}
 
-                    <div className="mb-10 text-center">
+                    <div className="mb-8 text-center sm:mb-10">
 
                         <p className="text-xs font-medium uppercase tracking-[0.35em] text-stone-500">
                             Join Pearlvera
                         </p>
 
                         <h1
-                            className="mt-4 text-5xl font-medium text-stone-900"
+                            className="mt-3 text-3xl font-medium text-stone-900 sm:mt-4 sm:text-5xl"
                             style={{
                                 fontFamily:
                                     'var(--font-playfair)',
@@ -146,7 +174,7 @@ export default function SignupPage() {
                             Create Account
                         </h1>
 
-                        <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-stone-600">
+                        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-stone-600 sm:mt-4">
                             Create your Pearlvera account and
                             discover handcrafted luxury.
                         </p>
@@ -155,7 +183,7 @@ export default function SignupPage() {
 
                     {/* Card */}
 
-                    <div className="rounded-[32px] border border-stone-200 bg-white p-8 shadow-sm sm:p-10">
+                    <div className="rounded-[32px] border border-stone-200 bg-white p-6 shadow-sm sm:p-10">
 
                         <form
                             onSubmit={handleSignup}
@@ -282,7 +310,12 @@ export default function SignupPage() {
                                                     !value
                                             )
                                         }
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 transition hover:text-stone-900"
+                                        aria-label={
+                                            showPassword
+                                                ? 'Hide password'
+                                                : 'Show password'
+                                        }
+                                        className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-stone-400 transition hover:text-stone-900"
                                     >
                                         {showPassword ? (
                                             <EyeOff size={18} />
@@ -341,7 +374,12 @@ export default function SignupPage() {
                                                     !value
                                             )
                                         }
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 transition hover:text-stone-900"
+                                        aria-label={
+                                            showConfirmPassword
+                                                ? 'Hide confirm password'
+                                                : 'Show confirm password'
+                                        }
+                                        className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-stone-400 transition hover:text-stone-900"
                                     >
                                         {showConfirmPassword ? (
                                             <EyeOff size={18} />
@@ -357,7 +395,11 @@ export default function SignupPage() {
                             {/* Error */}
 
                             {error && (
-                                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                <div
+                                    role="alert"
+                                    aria-live="polite"
+                                    className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                                >
                                     {error}
                                 </div>
                             )}
@@ -411,13 +453,13 @@ export default function SignupPage() {
 
                         {/* Login */}
 
-                        <p className="mt-8 text-center text-sm text-stone-600">
+                        <p className="mt-6 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm text-stone-600">
 
                             Already have an account?{' '}
 
                             <Link
                                 href="/login"
-                                className="font-medium text-stone-900 underline underline-offset-4 transition hover:text-stone-600"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-medium text-stone-900 underline underline-offset-4 transition hover:text-stone-600"
                             >
                                 Sign in
                             </Link>

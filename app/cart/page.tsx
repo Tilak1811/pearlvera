@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -17,6 +18,28 @@ export default function CartPage() {
         decreaseQuantity,
     } = useCart();
 
+    const [footerVisible, setFooterVisible] = useState(false);
+
+    useEffect(() => {
+        const footer = document.querySelector('footer');
+        if (!footer || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setFooterVisible(entry.isIntersecting);
+            },
+            { threshold: 0 }
+        );
+
+        observer.observe(footer);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
+
     const subtotal = cart.reduce(
         (total, item) => total + item.price * item.quantity,
         0
@@ -26,20 +49,20 @@ export default function CartPage() {
         <>
             <Navbar />
 
-            <main className="min-h-screen bg-[#FAF8F5]">
+            <main className={`min-h-screen bg-[#FAF8F5] ${cart.length > 0 ? 'pb-24 lg:pb-0' : ''}`}>
 
-                <div className="mx-auto max-w-7xl px-6 py-16">
+                <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16">
 
                     {/* Header */}
 
-                    <div className="mb-12">
+                    <div className="mb-8 sm:mb-12">
 
                         <p className="text-xs uppercase tracking-[0.35em] text-stone-500">
                             Your Selection
                         </p>
 
                         <h1
-                            className="mt-3 text-5xl text-stone-900"
+                            className="mt-2 text-3xl text-stone-900 sm:mt-3 sm:text-4xl lg:text-5xl"
                             style={{
                                 fontFamily: 'var(--font-playfair)',
                             }}
@@ -53,7 +76,7 @@ export default function CartPage() {
 
                     {cart.length === 0 ? (
 
-                        <div className="rounded-[32px] bg-white p-16 text-center shadow-sm">
+                        <div className="rounded-[32px] bg-white p-8 text-center shadow-sm sm:p-16">
 
                             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-stone-100">
                                 <span className="text-3xl text-stone-400">
@@ -62,7 +85,7 @@ export default function CartPage() {
                             </div>
 
                             <h2
-                                className="mt-7 text-3xl text-stone-900"
+                                className="mt-6 text-2xl text-stone-900 sm:mt-7 sm:text-3xl"
                                 style={{
                                     fontFamily:
                                         'var(--font-playfair)',
@@ -79,7 +102,7 @@ export default function CartPage() {
 
                             <Link
                                 href="/shop"
-                                className="mt-8 inline-flex rounded-full bg-stone-900 px-8 py-4 font-medium text-white transition hover:bg-black"
+                                className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full bg-stone-900 px-8 py-4 font-medium text-white transition hover:bg-black"
                             >
                                 Continue Shopping
                             </Link>
@@ -92,27 +115,27 @@ export default function CartPage() {
 
                             {/* PRODUCTS */}
 
-                            <div className="space-y-5">
+                            <div className="space-y-4 sm:space-y-5">
 
                                 {cart.map((item) => (
 
                                     <div
                                         key={item.id}
-                                        className="flex gap-5 rounded-[28px] border border-stone-200/70 bg-white p-5 shadow-sm transition hover:shadow-md md:p-6"
+                                        className="flex gap-4 rounded-[28px] border border-stone-200/70 bg-white p-4 shadow-sm transition hover:shadow-md sm:gap-5 sm:p-5 md:p-6"
                                     >
 
                                         {/* Product Image */}
 
                                         <Link
                                             href={`/products/${item.slug}`}
-                                            className="relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl bg-[#F7F3EE] md:h-40 md:w-40"
+                                            className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[#F7F3EE] sm:h-32 sm:w-32 md:h-40 md:w-40"
                                         >
 
                                             <Image
                                                 src={item.image}
                                                 alt={item.name}
                                                 fill
-                                                sizes="160px"
+                                                sizes="(max-width: 639px) 96px, 160px"
                                                 className="object-cover transition duration-500 hover:scale-105"
                                             />
 
@@ -124,7 +147,7 @@ export default function CartPage() {
 
                                             <div className="flex items-start justify-between gap-4">
 
-                                                <div>
+                                                <div className="min-w-0">
 
                                                     <p className="text-xs uppercase tracking-[0.2em] text-stone-400">
                                                         {item.category}
@@ -133,15 +156,15 @@ export default function CartPage() {
                                                     <Link
                                                         href={`/products/${item.slug}`}
                                                     >
-                                                        <h3
-                                                            className="mt-2 text-2xl text-stone-900"
+                                                        <h2
+                                                            className="mt-1.5 text-lg leading-snug text-stone-900 sm:mt-2 sm:text-2xl sm:leading-normal"
                                                             style={{
                                                                 fontFamily:
                                                                     'var(--font-playfair)',
                                                             }}
                                                         >
                                                             {item.name}
-                                                        </h3>
+                                                        </h2>
                                                     </Link>
 
                                                 </div>
@@ -153,20 +176,21 @@ export default function CartPage() {
                                                             item.id
                                                         )
                                                     }
-                                                    className="rounded-full px-3 py-2 text-sm text-stone-500 transition hover:bg-red-50 hover:text-red-600"
+                                                    aria-label={`Remove ${item.name} from cart`}
+                                                    className="hidden min-h-11 shrink-0 items-center rounded-full px-3 py-2 text-sm text-stone-500 transition hover:bg-red-50 hover:text-red-600 sm:inline-flex"
                                                 >
                                                     Remove
                                                 </button>
 
                                             </div>
 
-                                            <p className="mt-3 text-lg font-semibold text-stone-900">
+                                            <p className="mt-2 text-base font-semibold text-stone-900 sm:mt-3 sm:text-lg">
                                                 ₹ {item.price.toLocaleString()}
                                             </p>
 
-                                            {/* Quantity */}
+                                            {/* Quantity & Mobile Remove */}
 
-                                            <div className="mt-auto pt-5">
+                                            <div className="mt-auto flex items-center justify-between gap-3 pt-4 sm:pt-5">
 
                                                 <div className="inline-flex items-center rounded-full border border-stone-300 bg-white">
 
@@ -177,12 +201,13 @@ export default function CartPage() {
                                                                 item.id
                                                             )
                                                         }
-                                                        className="flex h-10 w-10 items-center justify-center text-lg text-stone-600 transition hover:text-black"
+                                                        aria-label={`Decrease quantity of ${item.name}`}
+                                                        className="flex h-11 w-11 items-center justify-center text-lg text-stone-600 transition hover:text-black"
                                                     >
                                                         −
                                                     </button>
 
-                                                    <span className="w-10 text-center text-sm font-medium text-stone-900">
+                                                    <span className="w-8 text-center text-sm font-medium text-stone-900 sm:w-10">
                                                         {item.quantity}
                                                     </span>
 
@@ -193,12 +218,26 @@ export default function CartPage() {
                                                                 item.id
                                                             )
                                                         }
-                                                        className="flex h-10 w-10 items-center justify-center text-lg text-stone-600 transition hover:text-black"
+                                                        aria-label={`Increase quantity of ${item.name}`}
+                                                        className="flex h-11 w-11 items-center justify-center text-lg text-stone-600 transition hover:text-black"
                                                     >
                                                         +
                                                     </button>
 
                                                 </div>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removeFromCart(
+                                                            item.id
+                                                        )
+                                                    }
+                                                    aria-label={`Remove ${item.name} from cart`}
+                                                    className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 py-2 text-sm text-stone-500 transition hover:bg-red-50 hover:text-red-600 sm:hidden"
+                                                >
+                                                    Remove
+                                                </button>
 
                                             </div>
 
@@ -212,7 +251,7 @@ export default function CartPage() {
 
                             {/* ORDER SUMMARY */}
 
-                            <aside className="h-fit rounded-[28px] border border-stone-200/70 bg-white p-8 shadow-sm lg:sticky lg:top-28">
+                            <aside className="h-fit rounded-[28px] border border-stone-200/70 bg-white p-6 shadow-sm sm:p-8 lg:sticky lg:top-28">
 
                                 <p className="text-xs uppercase tracking-[0.3em] text-stone-400">
                                     Summary
@@ -289,7 +328,7 @@ export default function CartPage() {
                                 <button
                                     type="button"
                                     onClick={clearCart}
-                                    className="mt-5 w-full text-sm text-stone-400 transition hover:text-red-500"
+                                    className="mt-4 min-h-11 w-full rounded-full py-2.5 text-sm text-stone-400 transition hover:text-red-500"
                                 >
                                     Clear Cart
                                 </button>
@@ -308,6 +347,32 @@ export default function CartPage() {
                 </div>
 
             </main>
+
+            {/* Mobile Sticky Checkout Bar */}
+            {cart.length > 0 && !footerVisible && (
+                <div
+                    className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 pt-3 shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur-md lg:hidden"
+                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                >
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="text-xs uppercase tracking-[0.2em] text-stone-500">
+                                Total
+                            </p>
+                            <p className="text-lg font-bold text-stone-900">
+                                ₹ {subtotal.toLocaleString()}
+                            </p>
+                        </div>
+
+                        <Link
+                            href="/checkout"
+                            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition hover:bg-black"
+                        >
+                            Proceed to Checkout
+                        </Link>
+                    </div>
+                </div>
+            )}
 
             <Footer />
         </>

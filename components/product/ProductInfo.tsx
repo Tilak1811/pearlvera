@@ -35,7 +35,56 @@ export default function ProductInfo({
     const [quantity, setQuantity] =
         useState(1);
 
+    const [showStickyBar, setShowStickyBar] =
+        useState(false);
+
+    const [footerVisible, setFooterVisible] =
+        useState(false);
+
+    const inlineCtaRef = useRef<HTMLDivElement | null>(null);
     const trackedProductIdRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        const target = inlineCtaRef.current;
+        if (!target || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setShowStickyBar(
+                    !entry.isIntersecting && entry.boundingClientRect.top < 0
+                );
+            },
+            { threshold: 0 }
+        );
+
+        observer.observe(target);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
+
+    useEffect(() => {
+        const footer = document.querySelector('footer');
+        if (!footer || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setFooterVisible(entry.isIntersecting);
+            },
+            { threshold: 0 }
+        );
+
+        observer.observe(footer);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
 
     useEffect(() => {
         if (trackedProductIdRef.current === product.id) {
@@ -54,18 +103,8 @@ export default function ProductInfo({
 
     // Make sure quantity stays valid
     // if the available stock changes.
-    useEffect(() => {
-
-        if (stock === 0) {
-            setQuantity(1);
-            return;
-        }
-
-        setQuantity((current) =>
-            Math.min(current, stock)
-        );
-
-    }, [stock]);
+    const effectiveQuantity =
+        stock <= 0 ? 1 : Math.min(quantity, stock);
 
 
     const isOutOfStock =
@@ -78,7 +117,7 @@ export default function ProductInfo({
             return;
         }
 
-        for (let i = 0; i < quantity; i++) {
+        for (let i = 0; i < effectiveQuantity; i++) {
             addToCart(product);
         }
     }
@@ -87,7 +126,7 @@ export default function ProductInfo({
     function increaseQuantity() {
 
         setQuantity((current) =>
-            Math.min(current + 1, stock)
+            Math.min((stock <= 0 ? 1 : Math.min(current, stock)) + 1, stock)
         );
     }
 
@@ -95,18 +134,18 @@ export default function ProductInfo({
     function decreaseQuantity() {
 
         setQuantity((current) =>
-            Math.max(1, current - 1)
+            Math.max(1, (stock <= 0 ? 1 : Math.min(current, stock)) - 1)
         );
     }
 
 
     return (
 
-        <div className="flex flex-col pt-6 text-stone-900">
+        <div className="flex min-w-0 flex-col pt-2 text-stone-900 sm:pt-6">
 
             {/* Category */}
 
-            <span className="inline-flex w-fit rounded-full bg-stone-900 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-white">
+            <span className="inline-flex w-fit rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-white sm:px-5 sm:py-2">
 
                 {product.category}
 
@@ -116,7 +155,7 @@ export default function ProductInfo({
             {/* Title */}
 
             <h1
-                className="mt-6 text-6xl font-semibold text-stone-900 opacity-100"
+                className="mt-4 text-3xl font-semibold text-stone-900 opacity-100 sm:mt-6 sm:text-4xl lg:text-6xl"
                 style={{
                     fontFamily:
                         'var(--font-playfair)',
@@ -128,7 +167,7 @@ export default function ProductInfo({
 
             {/* Rating */}
 
-            <div className="mt-5 flex items-center gap-3">
+            <div className="mt-4 flex items-center gap-3 sm:mt-5">
 
                 <div className="text-lg text-yellow-500">
                     ★★★★★
@@ -144,7 +183,7 @@ export default function ProductInfo({
 
             {/* Price */}
 
-            <p className="mt-8 text-5xl font-bold text-stone-900 opacity-100">
+            <p className="mt-5 text-3xl font-bold text-stone-900 opacity-100 sm:mt-8 sm:text-4xl lg:text-5xl">
                 ₹ {product.price.toLocaleString()}
             </p>
 
@@ -213,16 +252,17 @@ export default function ProductInfo({
                                 decreaseQuantity
                             }
                             disabled={
-                                quantity <= 1
+                                effectiveQuantity <= 1
                             }
-                            className="px-6 py-3 text-2xl font-bold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label="Decrease quantity"
+                            className="min-h-11 min-w-11 px-6 py-3 text-2xl font-bold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             −
                         </button>
 
 
                         <span className="min-w-[60px] text-center text-xl font-bold text-stone-900">
-                            {quantity}
+                            {effectiveQuantity}
                         </span>
 
 
@@ -232,9 +272,10 @@ export default function ProductInfo({
                                 increaseQuantity
                             }
                             disabled={
-                                quantity >= stock
+                                effectiveQuantity >= stock
                             }
-                            className="px-6 py-3 text-2xl font-bold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label="Increase quantity"
+                            className="min-h-11 min-w-11 px-6 py-3 text-2xl font-bold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             +
                         </button>
@@ -248,7 +289,7 @@ export default function ProductInfo({
 
             {/* Buttons */}
 
-            <div className="mt-10 flex flex-col gap-4">
+            <div ref={inlineCtaRef} className="mt-10 flex flex-col gap-4">
 
                 <button
                     type="button"
@@ -327,6 +368,34 @@ export default function ProductInfo({
 
 
             <ProductAccordion />
+
+            {/* Mobile Sticky Add to Cart Bar */}
+            {!isOutOfStock && showStickyBar && !footerVisible && (
+                <div
+                    className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 pt-3 backdrop-blur-md shadow-[0_-8px_30px_rgba(0,0,0,0.06)] md:hidden"
+                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                >
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-stone-900">
+                                {product.name}
+                            </p>
+                            <p className="text-base font-bold text-stone-900">
+                                ₹ {product.price.toLocaleString()}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleAddToCart}
+                            disabled={isOutOfStock}
+                            className="min-h-11 shrink-0 rounded-full bg-stone-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-300"
+                        >
+                            {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                        </button>
+                    </div>
+                </div>
+            )}
 
         </div>
     );

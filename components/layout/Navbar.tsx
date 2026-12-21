@@ -1,15 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { Heart, ShoppingBag, User } from 'lucide-react';
-import { useState } from 'react';
+import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import CartDrawer from '@/components/cart/CartDrawer';
 import { useCart } from '@/hooks/useCart';
 import { useWishlist } from '@/hooks/useWishlist';
 
+const NAV_LINKS = [
+    ['Home', '/'],
+    ['Shop', '/shop'],
+    ['Collections', '/collections'],
+    ['About', '/about'],
+] as const;
+
 export default function Navbar() {
     const [cartOpen, setCartOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const hamburgerRef = useRef<HTMLButtonElement | null>(null);
+    const scrollYRef = useRef(0);
 
     const { cart } = useCart();
     const { wishlist } = useWishlist();
@@ -19,34 +29,107 @@ export default function Navbar() {
         0
     );
 
+    useEffect(() => {
+        if (!mobileMenuOpen) return;
+
+        const scrollY = scrollYRef.current;
+        const { style: bodyStyle } = document.body;
+        const { style: htmlStyle } = document.documentElement;
+
+        const prevBodyOverflow = bodyStyle.overflow;
+        const prevBodyPosition = bodyStyle.position;
+        const prevBodyTop = bodyStyle.top;
+        const prevBodyLeft = bodyStyle.left;
+        const prevBodyRight = bodyStyle.right;
+        const prevBodyWidth = bodyStyle.width;
+        const prevHtmlOverflow = htmlStyle.overflow;
+        const prevHtmlOverscroll = htmlStyle.overscrollBehavior;
+
+        htmlStyle.overflow = 'hidden';
+        htmlStyle.overscrollBehavior = 'none';
+        bodyStyle.overflow = 'hidden';
+        bodyStyle.position = 'fixed';
+        bodyStyle.top = `-${scrollY}px`;
+        bodyStyle.left = '0';
+        bodyStyle.right = '0';
+        bodyStyle.width = '100%';
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setMobileMenuOpen(false);
+                hamburgerRef.current?.focus();
+            }
+        }
+
+        function handleResize() {
+            if (window.innerWidth >= 768) {
+                setMobileMenuOpen(false);
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('resize', handleResize);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('resize', handleResize);
+
+            htmlStyle.overflow = prevHtmlOverflow;
+            htmlStyle.overscrollBehavior = prevHtmlOverscroll;
+            bodyStyle.overflow = prevBodyOverflow;
+            bodyStyle.position = prevBodyPosition;
+            bodyStyle.top = prevBodyTop;
+            bodyStyle.left = prevBodyLeft;
+            bodyStyle.right = prevBodyRight;
+            bodyStyle.width = prevBodyWidth;
+
+            window.scrollTo(0, scrollY);
+        };
+    }, [mobileMenuOpen]);
+
     return (
         <>
-            <header className="sticky top-0 z-50 border-b border-stone-200/60 bg-white/80 backdrop-blur-xl">
+            <header
+                className={`${mobileMenuOpen ? 'fixed inset-x-0 top-0 bg-white' : 'sticky top-0 bg-white/80 backdrop-blur-xl'} z-50 border-b border-stone-200/60`}
+            >
 
-                <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-8">
+                <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
 
-                    {/* Logo */}
+                    {/* Mobile Menu Toggle + Logo */}
+                    <div className="flex items-center gap-1 sm:gap-2">
+                        <button
+                            ref={hamburgerRef}
+                            type="button"
+                            onClick={() => {
+                                if (!mobileMenuOpen) {
+                                    scrollYRef.current = window.scrollY;
+                                }
+                                setMobileMenuOpen((prev) => !prev);
+                            }}
+                            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                            aria-expanded={mobileMenuOpen}
+                            aria-controls="mobile-nav-menu"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950 md:hidden"
+                        >
+                            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+                        </button>
 
-                    <Link
-                        href="/"
-                        className="text-3xl tracking-[0.35em] text-stone-900"
-                        style={{
-                            fontFamily: 'var(--font-playfair)',
-                        }}
-                    >
-                        PEARLVERA
-                    </Link>
+                        <Link
+                            href="/"
+                            className="text-base tracking-[0.16em] text-stone-900 sm:text-xl sm:tracking-[0.25em] lg:text-3xl lg:tracking-[0.35em]"
+                            style={{
+                                fontFamily: 'var(--font-playfair)',
+                            }}
+                        >
+                            PEARLVERA
+                        </Link>
+                    </div>
 
-                    {/* Navigation */}
+                    {/* Desktop Navigation */}
 
-                    <div className="hidden items-center gap-10 md:flex">
+                    <div className="hidden items-center gap-5 md:flex lg:gap-10">
 
-                        {[
-                            ['Home', '/'],
-                            ['Shop', '/shop'],
-                            ['Collections', '/collections'],
-                            ['About', '/about'],
-                        ].map(([name, href]) => (
+                        {NAV_LINKS.map(([name, href]) => (
 
                             <Link
                                 key={name}
@@ -65,13 +148,14 @@ export default function Navbar() {
 
                     {/* Icons */}
 
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-0 sm:gap-1 lg:gap-3">
 
                         {/* Wishlist */}
 
                         <Link
                             href="/wishlist"
-                            className="relative"
+                            aria-label="Wishlist"
+                            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
                         >
 
                             <Heart
@@ -81,7 +165,7 @@ export default function Navbar() {
 
                             {wishlist.length > 0 && (
 
-                                <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 text-[10px] font-semibold text-white">
+                                <span className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 text-[10px] font-semibold text-white">
 
                                     {wishlist.length}
 
@@ -96,7 +180,8 @@ export default function Navbar() {
                         <button
                             type="button"
                             onClick={() => setCartOpen(true)}
-                            className="relative"
+                            aria-label="Shopping cart"
+                            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
                         >
 
                             <ShoppingBag
@@ -106,7 +191,7 @@ export default function Navbar() {
 
                             {cartCount > 0 && (
 
-                                <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 text-[10px] font-semibold text-white">
+                                <span className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 text-[10px] font-semibold text-white">
 
                                     {cartCount}
 
@@ -121,7 +206,7 @@ export default function Navbar() {
                         <Link
                             href="/account"
                             aria-label="My account"
-                            className="text-stone-700 transition hover:text-stone-950"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
                         >
                             <User size={22} />
                         </Link>
@@ -131,6 +216,58 @@ export default function Navbar() {
                 </nav>
 
             </header>
+
+            {/* Mobile Navigation Menu */}
+            {mobileMenuOpen && (
+                <div
+                    id="mobile-nav-menu"
+                    className="fixed inset-x-0 top-20 z-50 h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-stone-200/70 bg-white px-4 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:hidden"
+                >
+                    <div className="flex flex-col gap-1">
+                        {NAV_LINKS.map(([name, href]) => (
+                            <Link
+                                key={name}
+                                href={href}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="rounded-xl px-3 py-3 text-base font-medium text-stone-800 transition hover:bg-stone-100"
+                            >
+                                {name}
+                            </Link>
+                        ))}
+
+                        <div className="mt-2 flex flex-col gap-1 border-t border-stone-200/70 pt-2">
+                            <Link
+                                href="/wishlist"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex items-center justify-between rounded-xl px-3 py-3 text-base font-medium text-stone-800 transition hover:bg-stone-100"
+                            >
+                                <span>Wishlist</span>
+                                {wishlist.length > 0 && (
+                                    <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white">
+                                        {wishlist.length}
+                                    </span>
+                                )}
+                            </Link>
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setMobileMenuOpen(false);
+                                    setCartOpen(true);
+                                }}
+                                className="flex items-center justify-between rounded-xl px-3 py-3 text-left text-base font-medium text-stone-800 transition hover:bg-stone-100"
+                            >
+                                <span>Shopping Cart</span>
+                                {cartCount > 0 && (
+                                    <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white">
+                                        {cartCount}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <CartDrawer
                 open={cartOpen}

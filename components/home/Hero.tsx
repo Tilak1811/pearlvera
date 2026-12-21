@@ -10,10 +10,10 @@ export default function Hero() {
 
             {/* Background Decoration */}
 
-            <div className="absolute -left-32 top-20 h-72 w-72 rounded-full bg-stone-200/40 blur-3xl" />
-            <div className="absolute right-0 top-0 h-96 w-96 rounded-full bg-[#F4ECE3] blur-3xl" />
+            <div className="pointer-events-none absolute -left-32 top-20 h-72 w-72 rounded-full bg-stone-200/40 blur-3xl" />
+            <div className="pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-[#F4ECE3] blur-3xl" />
 
-            <div className="mx-auto flex min-h-[90vh] max-w-7xl flex-col items-center gap-12 px-6 py-16 lg:flex-row">
+            <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-10 sm:gap-12 sm:px-6 sm:py-16 lg:min-h-[90vh] lg:flex-row">
 
                 {/* Left */}
 
@@ -27,12 +27,12 @@ export default function Hero() {
                     }}
                 >
 
-                    <p className="mb-6 inline-block rounded-full border border-stone-300 bg-white/70 px-5 py-2 text-xs uppercase tracking-[0.35em] text-stone-600 backdrop-blur">
+                    <p className="mb-4 inline-block rounded-full border border-stone-300 bg-white/70 px-4 py-1.5 text-[11px] uppercase tracking-[0.28em] text-stone-600 backdrop-blur sm:mb-6 sm:px-5 sm:py-2 sm:text-xs sm:tracking-[0.35em]">
                         Luxury Handcrafted Collection
                     </p>
 
                     <h1
-                        className="text-5xl font-semibold leading-tight text-stone-900 lg:text-7xl"
+                        className="text-4xl font-semibold leading-tight text-stone-900 sm:text-5xl lg:text-7xl"
                         style={{ fontFamily: 'var(--font-playfair)' }}
                     >
                         Carry
@@ -42,14 +42,14 @@ export default function Hero() {
                         Wear Art.
                     </h1>
 
-                    <p className="mt-8 max-w-xl text-lg leading-8 text-stone-600">
+                    <p className="mt-5 max-w-xl text-base leading-7 text-stone-600 sm:mt-8 sm:text-lg sm:leading-8">
                         Every Pearlvera purse is handcrafted with premium beads,
                         timeless elegance, and exceptional craftsmanship,
                         designed to become part of your story.
                     </p>
 
                     <motion.div
-                        className="mt-10 flex flex-wrap gap-5"
+                        className="mt-7 flex flex-wrap gap-3 sm:mt-10 sm:gap-5"
                         initial={{ opacity: 0, y: 30 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{
@@ -60,14 +60,14 @@ export default function Hero() {
 
                         <Link
                             href="/shop"
-                            className="rounded-full bg-stone-900 px-8 py-4 text-white transition hover:scale-105 hover:bg-stone-800"
+                            className="inline-flex min-h-11 items-center justify-center rounded-full bg-stone-900 px-5 py-3 text-sm text-white transition hover:scale-105 hover:bg-stone-800 sm:px-8 sm:py-4 sm:text-base"
                         >
                             Shop Collection
                         </Link>
 
                         <Link
                             href="/collections"
-                            className="rounded-full border border-stone-300 bg-white px-8 py-4 text-stone-800 transition hover:bg-stone-100"
+                            className="inline-flex min-h-11 items-center justify-center rounded-full border border-stone-300 bg-white px-5 py-3 text-sm text-stone-800 transition hover:bg-stone-100 sm:px-8 sm:py-4 sm:text-base"
                         >
                             Explore Collections
                         </Link>
@@ -77,7 +77,7 @@ export default function Hero() {
                     {/* Stats */}
 
                     <motion.div
-                        className="mt-14 flex gap-12"
+                        className="mt-8 grid grid-cols-3 gap-3 sm:mt-14 sm:flex sm:flex-wrap sm:gap-12"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{
@@ -87,31 +87,31 @@ export default function Hero() {
                     >
 
                         <div>
-                            <h3 className="text-3xl font-bold text-stone-900">
+                            <p className="text-2xl font-bold text-stone-900 sm:text-3xl">
                                 5K+
-                            </h3>
+                            </p>
 
-                            <p className="mt-2 text-sm uppercase tracking-widest text-stone-500">
+                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-sm sm:tracking-widest">
                                 Happy Customers
                             </p>
                         </div>
 
                         <div>
-                            <h3 className="text-3xl font-bold text-stone-900">
+                            <p className="text-2xl font-bold text-stone-900 sm:text-3xl">
                                 100%
-                            </h3>
+                            </p>
 
-                            <p className="mt-2 text-sm uppercase tracking-widest text-stone-500">
+                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-sm sm:tracking-widest">
                                 Handmade
                             </p>
                         </div>
 
                         <div>
-                            <h3 className="text-3xl font-bold text-stone-900">
+                            <p className="text-2xl font-bold text-stone-900 sm:text-3xl">
                                 4.9★
-                            </h3>
+                            </p>
 
-                            <p className="mt-2 text-sm uppercase tracking-widest text-stone-500">
+                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-sm sm:tracking-widest">
                                 Customer Rating
                             </p>
                         </div>
@@ -124,14 +124,9 @@ export default function Hero() {
 
                 {/* Right */}
 
-                <motion.div
-                    className="flex w-full items-center justify-center lg:w-1/2"
-                    initial={{ opacity: 0, x: 80 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 1, delay: 0.3 }}
-                >
+                <div className="flex w-full items-center justify-center lg:w-1/2">
                     <motion.div
-                        className="relative h-[650px] w-[500px]"
+                        className="relative h-[360px] w-full max-w-[500px] sm:h-[480px] lg:h-[650px]"
                         animate={{ y: [0, -10, 0] }}
                         transition={{
                             duration: 4,
@@ -140,15 +135,16 @@ export default function Hero() {
                         }}
                     >
                         <Image
-                            src="/hero/hero-bag.jpg"
+                            src="/hero/hero-bag.webp"
                             alt="Luxury Pearlvera Bag"
                             fill
                             priority
-                            sizes="50vw"
+                            fetchPriority="high"
+                            sizes="(max-width: 640px) calc(100vw - 48px), 500px"
                             className="object-contain"
                         />
                     </motion.div>
-                </motion.div>
+                </div>
 
             </div>
 

@@ -119,35 +119,68 @@ export default function CheckoutForm({
 
             <div className="space-y-5">
 
-                <input
-                    type="text"
-                    value={value.fullName}
-                    onChange={(e) =>
-                        updateField('fullName', e.target.value)
-                    }
-                    placeholder="Full Name"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                />
+                <div>
+                    <label
+                        htmlFor="checkout-full-name"
+                        className="mb-2 block text-sm font-medium text-stone-800"
+                    >
+                        Full Name
+                    </label>
+                    <input
+                        id="checkout-full-name"
+                        name="fullName"
+                        type="text"
+                        autoComplete="name"
+                        value={value.fullName}
+                        onChange={(e) =>
+                            updateField('fullName', e.target.value)
+                        }
+                        placeholder="Full Name"
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                    />
+                </div>
 
-                <input
-                    type="email"
-                    value={value.email}
-                    onChange={(e) =>
-                        updateField('email', e.target.value)
-                    }
-                    placeholder="Email Address"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                />
+                <div>
+                    <label
+                        htmlFor="checkout-email"
+                        className="mb-2 block text-sm font-medium text-stone-800"
+                    >
+                        Email Address
+                    </label>
+                    <input
+                        id="checkout-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        value={value.email}
+                        onChange={(e) =>
+                            updateField('email', e.target.value)
+                        }
+                        placeholder="Email Address"
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                    />
+                </div>
 
-                <input
-                    type="tel"
-                    value={value.phone}
-                    onChange={(e) =>
-                        updateField('phone', e.target.value)
-                    }
-                    placeholder="Phone Number"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                />
+                <div>
+                    <label
+                        htmlFor="checkout-phone"
+                        className="mb-2 block text-sm font-medium text-stone-800"
+                    >
+                        Phone Number
+                    </label>
+                    <input
+                        id="checkout-phone"
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        value={value.phone}
+                        onChange={(e) =>
+                            updateField('phone', e.target.value)
+                        }
+                        placeholder="Phone Number"
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                    />
+                </div>
 
             </div>
 
@@ -168,49 +201,93 @@ export default function CheckoutForm({
 
             <div className="space-y-5">
 
-                <input
-                    type="text"
-                    value={value.street}
-                    onChange={(e) =>
-                        updateField('street', e.target.value)
-                    }
-                    placeholder="Street Address"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                />
+                <div>
+                    <label
+                        htmlFor="checkout-street"
+                        className="mb-2 block text-sm font-medium text-stone-800"
+                    >
+                        Street Address
+                    </label>
+                    <input
+                        id="checkout-street"
+                        name="street"
+                        type="text"
+                        autoComplete="street-address"
+                        value={value.street}
+                        onChange={(e) =>
+                            updateField('street', e.target.value)
+                        }
+                        placeholder="Street Address"
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                    />
+                </div>
 
                 <div className="grid gap-5 md:grid-cols-2">
 
-                    <input
-                        type="text"
-                        value={value.city}
-                        onChange={(e) =>
-                            updateField('city', e.target.value)
-                        }
-                        placeholder="City"
-                        className="rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                    />
+                    <div>
+                        <label
+                            htmlFor="checkout-city"
+                            className="mb-2 block text-sm font-medium text-stone-800"
+                        >
+                            City
+                        </label>
+                        <input
+                            id="checkout-city"
+                            name="city"
+                            type="text"
+                            autoComplete="address-level2"
+                            value={value.city}
+                            onChange={(e) =>
+                                updateField('city', e.target.value)
+                            }
+                            placeholder="City"
+                            className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                        />
+                    </div>
 
-                    <input
-                        type="text"
-                        value={value.state}
-                        onChange={(e) =>
-                            updateField('state', e.target.value)
-                        }
-                        placeholder="State"
-                        className="rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                    />
+                    <div>
+                        <label
+                            htmlFor="checkout-state"
+                            className="mb-2 block text-sm font-medium text-stone-800"
+                        >
+                            State
+                        </label>
+                        <input
+                            id="checkout-state"
+                            name="state"
+                            type="text"
+                            autoComplete="address-level1"
+                            value={value.state}
+                            onChange={(e) =>
+                                updateField('state', e.target.value)
+                            }
+                            placeholder="State"
+                            className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                        />
+                    </div>
 
                 </div>
 
-                <input
-                    type="text"
-                    value={value.pinCode}
-                    onChange={(e) =>
-                        updateField('pinCode', e.target.value)
-                    }
-                    placeholder="PIN Code"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
-                />
+                <div>
+                    <label
+                        htmlFor="checkout-pin-code"
+                        className="mb-2 block text-sm font-medium text-stone-800"
+                    >
+                        PIN Code
+                    </label>
+                    <input
+                        id="checkout-pin-code"
+                        name="pinCode"
+                        type="text"
+                        autoComplete="postal-code"
+                        value={value.pinCode}
+                        onChange={(e) =>
+                            updateField('pinCode', e.target.value)
+                        }
+                        placeholder="PIN Code"
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-5 py-4 text-stone-900 placeholder:text-stone-400 outline-none transition focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
+                    />
+                </div>
 
             </div>
 

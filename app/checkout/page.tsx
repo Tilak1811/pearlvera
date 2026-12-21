@@ -1,17 +1,20 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { onAuthStateChanged } from 'firebase/auth';
 
 import {
+    AlertCircle,
     MapPin,
     Plus,
     Home,
     Briefcase,
     MapPinned,
     Check,
+    ShoppingBag,
 } from 'lucide-react';
 
 import Navbar from '@/components/layout/Navbar';
@@ -78,6 +81,14 @@ export default function CheckoutPage() {
 
     const [loading, setLoading] =
         useState(false);
+
+    const [checkoutError, setCheckoutError] =
+        useState<string | null>(null);
+
+    const [requiresAuthPrompt, setRequiresAuthPrompt] =
+        useState(false);
+
+    const alertRef = useRef<HTMLDivElement | null>(null);
 
 
     const [checkoutData, setCheckoutData] =
@@ -247,6 +258,9 @@ export default function CheckoutPage() {
 
         let paymentCompleted = false;
 
+        setCheckoutError(null);
+        setRequiresAuthPrompt(false);
+
         // --------------------------------------
         // VALIDATION CHECK
         // --------------------------------------
@@ -259,10 +273,14 @@ export default function CheckoutPage() {
         );
 
         if (!validation.success) {
-            alert(validation.error);
+            setCheckoutError(validation.error);
             if (!userId) {
-                router.push('/login');
+                setRequiresAuthPrompt(true);
             }
+            alertRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+            });
             return;
         }
 
@@ -793,7 +811,7 @@ export default function CheckoutPage() {
 
             if (paymentCompleted) {
 
-                alert(
+                setCheckoutError(
                     'Payment was received, but your order could not be completed. Please do not make another payment. Contact Pearlvera support.'
                 );
 
@@ -804,9 +822,14 @@ export default function CheckoutPage() {
                         ? error.message
                         : 'Something went wrong while placing your order.';
 
-                alert(message);
+                setCheckoutError(message);
 
             }
+
+            alertRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+            });
 
         } finally {
 
@@ -863,15 +886,15 @@ export default function CheckoutPage() {
 
                 <section className="border-b border-stone-200 bg-white">
 
-                    <div className="mx-auto max-w-7xl px-6 py-16 text-center">
+                    <div className="mx-auto max-w-7xl px-4 py-10 text-center sm:px-6 sm:py-16">
 
-                        <p className="uppercase tracking-[0.35em] text-stone-500">
+                        <p className="text-xs uppercase tracking-[0.35em] text-stone-500 sm:text-sm">
                             Secure Checkout
                         </p>
 
 
                         <h1
-                            className="mt-4 text-6xl text-stone-900"
+                            className="mt-3 text-3xl text-stone-900 sm:mt-4 sm:text-5xl lg:text-6xl"
                             style={{
                                 fontFamily:
                                     'var(--font-playfair)',
@@ -881,7 +904,7 @@ export default function CheckoutPage() {
                         </h1>
 
 
-                        <p className="mx-auto mt-5 max-w-xl text-lg text-stone-600">
+                        <p className="mx-auto mt-3 max-w-xl text-base text-stone-600 sm:mt-5 sm:text-lg">
                             Complete your order securely with Pearlvera.
                         </p>
 
@@ -894,9 +917,80 @@ export default function CheckoutPage() {
                     CHECKOUT
                 ================================== */}
 
-                <section className="mx-auto max-w-7xl px-6 py-16">
+                <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16">
 
-                    <div className="grid gap-12 lg:grid-cols-[1.25fr_0.75fr]">
+                    {cart.length === 0 ? (
+
+                        <div className="mx-auto max-w-2xl rounded-[32px] border border-stone-200 bg-white p-8 text-center shadow-sm sm:p-16">
+
+                            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FAF8F5] text-stone-500">
+                                <ShoppingBag size={28} strokeWidth={1.5} />
+                            </div>
+
+                            <h2
+                                className="mt-6 text-2xl text-stone-900 sm:text-3xl"
+                                style={{
+                                    fontFamily: 'var(--font-playfair)',
+                                }}
+                            >
+                                Your cart is empty
+                            </h2>
+
+                            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
+                                Add handcrafted Pearlvera pieces to your shopping bag before proceeding to checkout.
+                            </p>
+
+                            <Link
+                                href="/shop"
+                                className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full bg-stone-900 px-8 py-3.5 text-sm font-medium text-white transition hover:bg-black"
+                            >
+                                Continue Shopping
+                            </Link>
+
+                        </div>
+
+                    ) : (
+
+                    <>
+
+                        {(checkoutError || !userId) && (
+                            <div
+                                ref={alertRef}
+                                role="alert"
+                                aria-live="polite"
+                                className={`mb-8 flex flex-col justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5 ${
+                                    checkoutError
+                                        ? 'border-red-200 bg-red-50 text-red-800'
+                                        : 'border-stone-300 bg-white text-stone-800'
+                                }`}
+                            >
+                                <div className="flex items-start gap-3">
+                                    <AlertCircle
+                                        size={20}
+                                        className={`mt-0.5 shrink-0 ${
+                                            checkoutError ? 'text-red-600' : 'text-stone-700'
+                                        }`}
+                                    />
+                                    <div>
+                                        <p className="text-sm font-medium">
+                                            {checkoutError ||
+                                                'Sign in to your Pearlvera account to complete your order and access saved addresses.'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {(requiresAuthPrompt || !userId) && (
+                                    <Link
+                                        href="/login"
+                                        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-stone-900 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-black"
+                                    >
+                                        Sign In to Continue
+                                    </Link>
+                                )}
+                            </div>
+                        )}
+
+                    <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-12">
 
 
                         <div>
@@ -906,7 +1000,7 @@ export default function CheckoutPage() {
                                 SAVED ADDRESSES
                             ================================== */}
 
-                            <section className="mb-10 rounded-[28px] border border-stone-200 bg-white p-7 shadow-sm">
+                            <section className="mb-8 rounded-[28px] border border-stone-200 bg-white p-5 shadow-sm sm:mb-10 sm:p-7">
 
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -920,7 +1014,7 @@ export default function CheckoutPage() {
                                             />
 
 
-                                            <h2 className="text-2xl font-medium text-stone-900">
+                                            <h2 className="text-xl font-medium text-stone-900 sm:text-2xl">
                                                 Delivery Address
                                             </h2>
 
@@ -939,7 +1033,7 @@ export default function CheckoutPage() {
                                         onClick={
                                             handleAddNewAddress
                                         }
-                                        className="inline-flex items-center justify-center gap-2 rounded-full border border-stone-300 px-5 py-3 text-sm font-medium text-stone-900 transition hover:bg-stone-900 hover:text-white"
+                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-stone-300 px-5 py-3 text-sm font-medium text-stone-900 transition hover:bg-stone-900 hover:text-white"
                                     >
 
                                         <Plus size={17} />
@@ -1117,7 +1211,7 @@ export default function CheckoutPage() {
 
                                 ) : (
 
-                                    <div className="mt-7 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-8 text-center">
+                                    <div className="mt-7 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center sm:p-8">
 
                                         <MapPin
                                             size={32}
@@ -1140,7 +1234,7 @@ export default function CheckoutPage() {
                                             onClick={
                                                 handleAddNewAddress
                                             }
-                                            className="mt-5 inline-flex items-center gap-2 rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white hover:bg-black"
+                                            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white hover:bg-black"
                                         >
 
                                             <Plus size={17} />
@@ -1172,14 +1266,14 @@ export default function CheckoutPage() {
                                 PAYMENT
                             ================================== */}
 
-                            <div className="mt-10 rounded-2xl border border-stone-200 bg-white p-10">
+                            <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-6 sm:mt-10 sm:p-10">
 
                                 <p className="text-xs uppercase tracking-[0.35em] text-stone-500">
                                     PAYMENT
                                 </p>
 
                                 <h2
-                                    className="mt-3 text-3xl font-normal text-stone-900"
+                                    className="mt-2 text-2xl font-normal text-stone-900 sm:mt-3 sm:text-3xl"
                                     style={{
                                         fontFamily: 'var(--font-playfair)',
                                     }}
@@ -1187,7 +1281,7 @@ export default function CheckoutPage() {
                                     Payment Method
                                 </h2>
 
-                                <div className="mt-8 flex items-center justify-between rounded-xl border-2 border-stone-900 bg-white px-5 py-5">
+                                <div className="mt-6 flex items-center justify-between rounded-xl border-2 border-stone-900 bg-white px-5 py-5 sm:mt-8">
 
                                     <div>
                                         <p className="text-base font-normal text-stone-900">
@@ -1223,6 +1317,10 @@ export default function CheckoutPage() {
                         </div>
 
                     </div>
+
+                    </>
+
+                    )}
 
                 </section>
 

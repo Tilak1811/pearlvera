@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 
 import {
     doc,
@@ -119,6 +120,8 @@ export default function NewProductPage() {
                     reviews: Number(form.reviews),
 
                     stock: Number(form.stock),
+
+                    visible: true,
 
                     createdAt:
                         serverTimestamp(),
@@ -412,11 +415,14 @@ export default function NewProductPage() {
                                                 Image Preview
                                             </p>
 
-                                            <div className="flex h-64 items-center justify-center overflow-hidden rounded-xl bg-white">
-                                                <img
+                                            <div className="relative flex h-64 items-center justify-center overflow-hidden rounded-xl bg-white">
+                                                <Image
                                                     src={form.image.trim()}
                                                     alt="Product preview"
-                                                    className="h-full w-full object-contain"
+                                                    fill
+                                                    unoptimized
+                                                    sizes="(max-width: 768px) 100vw, 50vw"
+                                                    className="object-contain"
                                                 />
                                             </div>
                                         </div>

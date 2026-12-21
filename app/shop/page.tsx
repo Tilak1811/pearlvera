@@ -2,18 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import {
-    collection,
-    getDocs,
-} from 'firebase/firestore';
-
 import SearchBar from '@/components/shop/SearchBar';
 import CategoryFilter from '@/components/shop/CategoryFilter';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
 
-import { db } from '@/lib/firebase';
+import { fetchPublicProducts } from '@/lib/publicProducts';
 
 import type { Product } from '@/lib/types';
 
@@ -44,137 +39,7 @@ export default function ShopPage() {
 
                 setLoading(true);
 
-
-                const snapshot =
-                    await getDocs(
-                        collection(
-                            db,
-                            'products'
-                        )
-                    );
-
-
-                const data: Product[] =
-                    snapshot.docs.map(
-                        (document) => {
-
-                            const item =
-                                document.data();
-
-
-                            return {
-
-                                // ==================================
-                                // BASIC PRODUCT DATA
-                                // ==================================
-
-                                id:
-                                    document.id,
-
-                                slug:
-                                    item.slug ??
-                                    document.id,
-
-                                name:
-                                    item.name ??
-                                    '',
-
-                                price:
-                                    Number(
-                                        item.price ??
-                                        0
-                                    ),
-
-                                category:
-                                    item.category ??
-                                    'Luxury',
-
-                                description:
-                                    item.description ??
-                                    '',
-
-
-                                // ==================================
-                                // IMAGES
-                                // ==================================
-
-                                image:
-                                    item.image ??
-                                    '',
-
-                                images:
-                                    Array.isArray(
-                                        item.images
-                                    )
-                                        ? item.images
-                                        : item.image
-                                            ? [
-                                                item.image,
-                                            ]
-                                            : [],
-
-
-                                // ==================================
-                                // REVIEWS
-                                // ==================================
-
-                                rating:
-                                    Number(
-                                        item.rating ??
-                                        0
-                                    ),
-
-                                reviews:
-                                    Number(
-                                        item.reviews ??
-                                        0
-                                    ),
-
-
-                                // ==================================
-                                // STOCK
-                                // ==================================
-
-                                stock:
-                                    Number(
-                                        item.stock ??
-                                        0
-                                    ),
-
-
-                                // ==================================
-                                // VISIBILITY
-                                // ==================================
-                                //
-                                // true  = visible
-                                // false = hidden
-                                // missing = visible
-                                //
-
-                                visible:
-                                    item.visible !==
-                                    false,
-
-
-                                // ==================================
-                                // TIMESTAMPS
-                                // ==================================
-
-                                createdAt:
-                                    item.createdAt
-                                        ? item.createdAt.toMillis()
-                                        : null,
-
-                                updatedAt:
-                                    item.updatedAt
-                                        ? item.updatedAt.toMillis()
-                                        : null,
-
-                            };
-
-                        }
-                    );
-
+                const data = await fetchPublicProducts();
 
                 setProducts(data);
 
@@ -284,22 +149,22 @@ export default function ShopPage() {
 
             <main className="min-h-screen bg-[#FAF8F5]">
 
-                <div className="mx-auto max-w-7xl px-6 py-16">
+                <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16">
 
 
                     {/* ==================================
                         HEADER
                     ================================== */}
 
-                    <div className="mb-16 text-center">
+                    <div className="mb-10 text-center sm:mb-16">
 
-                        <p className="uppercase tracking-[0.3em] text-stone-500">
+                        <p className="text-xs uppercase tracking-[0.3em] text-stone-500 sm:text-sm">
                             Luxury Collection
                         </p>
 
 
                         <h1
-                            className="mt-3 text-6xl"
+                            className="mt-2 text-4xl text-stone-900 sm:mt-3 sm:text-5xl lg:text-6xl"
                             style={{
                                 fontFamily:
                                     'var(--font-playfair)',
@@ -309,7 +174,7 @@ export default function ShopPage() {
                         </h1>
 
 
-                        <p className="mx-auto mt-6 max-w-2xl text-lg text-stone-500">
+                        <p className="mx-auto mt-4 max-w-2xl text-base text-stone-500 sm:mt-6 sm:text-lg">
                             Discover handcrafted
                             luxury bead purses
                             designed for timeless
@@ -390,7 +255,7 @@ export default function ShopPage() {
                            PRODUCTS
                         ================================== */
 
-                        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-8">
 
                             {filteredProducts.map(
                                 (product) => (
@@ -402,6 +267,7 @@ export default function ShopPage() {
                                         product={
                                             product
                                         }
+                                        headingAs="h2"
                                     />
 
                                 )

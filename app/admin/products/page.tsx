@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 import {
     collection,
@@ -66,54 +67,40 @@ export default function AdminProductsPage() {
     // ==========================================
 
     useEffect(() => {
-        loadProducts();
-    }, []);
+        let cancelled = false;
 
+        async function loadProducts() {
+            try {
+                setLoading(true);
 
-    async function loadProducts() {
+                const snapshot = await getDocs(collection(db, 'products'));
 
-        try {
+                if (cancelled) {
+                    return;
+                }
 
-            setLoading(true);
+                const data: Product[] = snapshot.docs.map((document) => ({
+                    ...document.data(),
+                    // Always use the real Firestore document ID.
+                    id: document.id,
+                })) as Product[];
 
-            const snapshot =
-                await getDocs(
-                    collection(
-                        db,
-                        'products'
-                    )
-                );
-
-
-            const data: Product[] =
-                snapshot.docs.map(
-                    (document) => ({
-
-                        ...document.data(),
-
-                        // Always use the real
-                        // Firestore document ID.
-                        id: document.id,
-
-                    })
-                ) as Product[];
-
-
-            setProducts(data);
-
-        } catch (error) {
-
-            console.error(
-                'Failed to load products:',
-                error
-            );
-
-        } finally {
-
-            setLoading(false);
-
+                setProducts(data);
+            } catch (error) {
+                console.error('Failed to load products:', error);
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
         }
-    }
+
+        loadProducts();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
 
     // ==========================================
@@ -516,10 +503,13 @@ export default function AdminProductsPage() {
 
                                                 {product.image ? (
 
-                                                    <img
+                                                    <Image
                                                         src={product.image}
                                                         alt={product.name}
-                                                        className="h-full w-full object-contain p-6"
+                                                        fill
+                                                        sizes="(max-width: 768px) 100vw, 25vw"
+                                                        loading="lazy"
+                                                        className="object-contain p-6"
                                                     />
 
                                                 ) : (
@@ -686,13 +676,14 @@ export default function AdminProductsPage() {
 
                                                     <button
                                                         type="button"
+                                                        disabled={deletingId === product.id}
                                                         onClick={() =>
                                                             deleteProduct(
                                                                 product.id,
                                                                 product.name
                                                             )
                                                         }
-                                                        className="flex min-w-0 items-center justify-center gap-1 rounded-full border border-red-200 px-2 py-2.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                                                        className="flex min-w-0 items-center justify-center gap-1 rounded-full border border-red-200 px-2 py-2.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                                     >
 
                                                         <Trash2
@@ -701,7 +692,9 @@ export default function AdminProductsPage() {
                                                         />
 
                                                         <span>
-                                                            Delete
+                                                            {deletingId === product.id
+                                                                ? 'Deleting...'
+                                                                : 'Delete'}
                                                         </span>
 
                                                     </button>
