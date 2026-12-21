@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -82,6 +82,9 @@ export default function AddressPage() {
 
     const [editingId, setEditingId] =
         useState<string | null>(null);
+
+    const formContainerRef =
+        useRef<HTMLDivElement | null>(null);
 
 
     // ==========================================
@@ -217,15 +220,6 @@ export default function AddressPage() {
 
         setShowForm(true);
 
-        setTimeout(() => {
-
-            window.scrollTo({
-                top: document.body.scrollHeight,
-                behavior: 'smooth',
-            });
-
-        }, 100);
-
     }
 
 
@@ -269,16 +263,27 @@ export default function AddressPage() {
 
         setShowForm(true);
 
-        setTimeout(() => {
-
-            window.scrollTo({
-                top: document.body.scrollHeight,
-                behavior: 'smooth',
-            });
-
-        }, 100);
-
     }
+
+
+    // ==========================================
+    // SCROLL TO FORM WHEN OPENED / SWITCHED
+    // ==========================================
+
+    useEffect(() => {
+        if (!showForm || !formContainerRef.current) {
+            return;
+        }
+
+        const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        formContainerRef.current.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'start',
+        });
+    }, [showForm, editingId]);
 
 
     // ==========================================
@@ -752,7 +757,10 @@ export default function AddressPage() {
 
                     {showForm && (
 
-                        <div className="mb-10 rounded-[32px] border border-stone-200 bg-white p-8 shadow-sm sm:p-10">
+                        <div
+                            ref={formContainerRef}
+                            className="mb-10 scroll-mt-24 rounded-[32px] border border-stone-200 bg-white p-8 shadow-sm sm:p-10"
+                        >
 
 
                             <div className="flex items-start justify-between border-b border-stone-200 pb-7">
