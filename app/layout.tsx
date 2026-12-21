@@ -5,6 +5,7 @@ import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AuthProvider } from '@/context/AuthContext';
+import { SITE_URL } from '@/lib/constants';
 
 const inter = Inter({
   subsets: ["latin"],
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pearlvera.netlify.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Pearlvera — Luxury Handcrafted Pearl & Beaded Purses",
     template: "%s | Pearlvera",
@@ -45,14 +46,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://pearlvera.netlify.app",
+    url: SITE_URL,
     siteName: "Pearlvera",
     title: "Pearlvera — Luxury Handcrafted Pearl & Beaded Purses",
     description:
       "Discover Pearlvera's collection of luxury handcrafted pearl and beaded purses — timeless elegance, artisanal craftsmanship.",
     images: [
       {
-        url: "/opengraph-image.jpg",
+        url: `${SITE_URL}/opengraph-image.jpg`,
         width: 1200,
         height: 630,
         alt: "Pearlvera — Luxury Handcrafted Pearl Purses",
@@ -64,7 +65,7 @@ export const metadata: Metadata = {
     title: "Pearlvera — Luxury Handcrafted Pearl & Beaded Purses",
     description:
       "Handcrafted pearl and beaded purses for life's most cherished occasions.",
-    images: ["/opengraph-image.jpg"],
+    images: [`${SITE_URL}/opengraph-image.jpg`],
   },
   robots: {
     index: true,
@@ -90,8 +91,9 @@ const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Pearlvera',
-  url: 'https://pearlvera.netlify.app',
-  logo: 'https://pearlvera.netlify.app/favicon.ico',
+  url: SITE_URL,
+  logo: `${SITE_URL}/apple-icon`,
+  sameAs: ['https://instagram.com/pearlvera.in'],
   description:
     'Pearlvera is a luxury e-commerce brand specialising in handcrafted pearl and beaded purses — timeless elegance, artisanal craftsmanship.',
   contactPoint: [
@@ -107,12 +109,12 @@ const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'Pearlvera',
-  url: 'https://pearlvera.netlify.app',
+  url: SITE_URL,
   potentialAction: {
     '@type': 'SearchAction',
     target: {
       '@type': 'EntryPoint',
-      urlTemplate: 'https://pearlvera.netlify.app/shop?q={search_term_string}',
+      urlTemplate: `${SITE_URL}/shop?q={search_term_string}`,
     },
     'query-input': 'required name=search_term_string',
   },

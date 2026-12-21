@@ -13,13 +13,37 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { SITE_URL } from '@/lib/constants';
+
+const title = 'About Us — The Art of Timeless Elegance';
+const description =
+    'Discover the story, craftsmanship, and philosophy behind Pearlvera handcrafted pearl and beaded luxury purses.';
 
 export const metadata: Metadata = {
-    title: 'About Us — The Art of Timeless Elegance',
-    description:
-        'Discover the story, craftsmanship, and philosophy behind Pearlvera handcrafted pearl and beaded luxury purses.',
+    title,
+    description,
     alternates: {
-        canonical: 'https://pearlvera.netlify.app/about',
+        canonical: `${SITE_URL}/about`,
+    },
+    openGraph: {
+        type: 'website',
+        title: `${title} | Pearlvera`,
+        description,
+        url: `${SITE_URL}/about`,
+        images: [
+            {
+                url: `${SITE_URL}/opengraph-image.jpg`,
+                width: 1200,
+                height: 630,
+                alt: 'About Pearlvera — Handcrafted Luxury Pearl Purses',
+            },
+        ],
+    },
+    twitter: {
+        card: 'summary_large_image',
+        title: `${title} | Pearlvera`,
+        description,
+        images: [`${SITE_URL}/opengraph-image.jpg`],
     },
 };
 

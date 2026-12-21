@@ -1,11 +1,35 @@
 import type { Metadata } from 'next';
+import { SITE_URL } from '@/lib/constants';
+
+const title = 'Collections';
+const description =
+    'Browse Pearlvera\u2019s curated collections of handcrafted pearl and beaded purses — Bridal Elegance, Evening Glamour, Everyday Luxury, and more.';
 
 export const metadata: Metadata = {
-    title: 'Collections',
-    description:
-        'Browse Pearlvera\u2019s curated collections of handcrafted pearl and beaded purses — Bridal Elegance, Evening Glamour, Everyday Luxury, and more.',
+    title,
+    description,
     alternates: {
-        canonical: 'https://pearlvera.netlify.app/collections',
+        canonical: `${SITE_URL}/collections`,
+    },
+    openGraph: {
+        type: 'website',
+        title: `${title} | Pearlvera`,
+        description,
+        url: `${SITE_URL}/collections`,
+        images: [
+            {
+                url: `${SITE_URL}/opengraph-image.jpg`,
+                width: 1200,
+                height: 630,
+                alt: 'Pearlvera — Curated Pearl Purse Collections',
+            },
+        ],
+    },
+    twitter: {
+        card: 'summary_large_image',
+        title: `${title} | Pearlvera`,
+        description,
+        images: [`${SITE_URL}/opengraph-image.jpg`],
     },
 };
 
@@ -17,13 +41,13 @@ const breadcrumbJsonLd = {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: 'https://pearlvera.netlify.app',
+            item: SITE_URL,
         },
         {
             '@type': 'ListItem',
             position: 2,
             name: 'Collections',
-            item: 'https://pearlvera.netlify.app/collections',
+            item: `${SITE_URL}/collections`,
         },
     ],
 };

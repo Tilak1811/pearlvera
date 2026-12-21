@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { SITE_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
     title: 'Refund Policy',
     description: 'Read Pearlvera\'s Refund & Returns Policy. We want you to love every purchase. Find out how to request a return or refund.',
-    alternates: { canonical: 'https://pearlvera.netlify.app/refund-policy' },
+    alternates: { canonical: `${SITE_URL}/refund-policy` },
 };
 
 const LAST_UPDATED = 'November 2026';

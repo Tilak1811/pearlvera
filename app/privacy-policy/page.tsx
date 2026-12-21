@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { SITE_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
     title: 'Privacy Policy',
     description: 'Read Pearlvera\'s Privacy Policy to understand how we collect, use, and protect your personal information.',
-    alternates: { canonical: 'https://pearlvera.netlify.app/privacy-policy' },
+    alternates: { canonical: `${SITE_URL}/privacy-policy` },
 };
 
 const LAST_UPDATED = 'November 2026';

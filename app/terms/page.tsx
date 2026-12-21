@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { SITE_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
     title: 'Terms & Conditions',
     description: 'Read Pearlvera\'s Terms & Conditions governing the use of our website and purchase of our luxury handcrafted purses.',
-    alternates: { canonical: 'https://pearlvera.netlify.app/terms' },
+    alternates: { canonical: `${SITE_URL}/terms` },
 };
 
 const LAST_UPDATED = 'November 2026';
