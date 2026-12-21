@@ -7,6 +7,8 @@ import {
 } from '@/lib/checkoutValidation';
 import {
     buildCheckoutIntentPayload,
+    isValidProductId,
+    validateProductForCheckout,
     type CheckoutIntentItem,
 } from '@/lib/orderFulfillment';
 
@@ -122,7 +124,7 @@ export async function POST(request: NextRequest) {
         const normalizedItems = new Map<string, number>();
 
         for (const item of orderItems) {
-            if (typeof item.productId !== 'string' || !item.productId) {
+            if (!isValidProductId(item.productId)) {
                 return NextResponse.json(
                     {
                         error: 'Invalid product ID.',
@@ -180,68 +182,21 @@ export async function POST(request: NextRequest) {
 
             const productSnapshot = await productRef.get();
 
-            if (!productSnapshot.exists) {
+            const productValidation = validateProductForCheckout(
+                productSnapshot.exists ? productSnapshot.data() : undefined,
+                item.quantity
+            );
+
+            if (!productValidation.valid) {
                 return NextResponse.json(
                     {
-                        error: 'One of the products is no longer available.',
+                        error: productValidation.error,
                     },
                     { status: 400 }
                 );
             }
 
-            const productData = productSnapshot.data() as {
-                name?: unknown;
-                image?: unknown;
-                price?: unknown;
-                stock?: unknown;
-            };
-
-            const name =
-                typeof productData.name === 'string'
-                    ? productData.name
-                    : '';
-            const image =
-                typeof productData.image === 'string'
-                    ? productData.image
-                    : '';
-            const price = Number(productData.price);
-            const stock = Number(productData.stock ?? 0);
-
-            if (!name) {
-                return NextResponse.json(
-                    {
-                        error: 'A product has an invalid name.',
-                    },
-                    { status: 400 }
-                );
-            }
-
-            if (!Number.isFinite(price) || price < 0) {
-                return NextResponse.json(
-                    {
-                        error: 'A product has an invalid price.',
-                    },
-                    { status: 400 }
-                );
-            }
-
-            if (!Number.isInteger(stock) || stock < 0) {
-                return NextResponse.json(
-                    {
-                        error: 'A product has invalid stock.',
-                    },
-                    { status: 400 }
-                );
-            }
-
-            if (stock < item.quantity) {
-                return NextResponse.json(
-                    {
-                        error: `Not enough stock for "${name}". Only ${stock} available.`,
-                    },
-                    { status: 400 }
-                );
-            }
+            const { name, image, price } = productValidation.product;
 
             subtotal += price * item.quantity;
             trustedItems.push({

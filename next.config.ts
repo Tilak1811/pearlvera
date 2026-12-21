@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+const rawFirebaseAuthDomain =
+  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
+
+const firebaseAuthOrigin = rawFirebaseAuthDomain
+  ? `https://${rawFirebaseAuthDomain}`
+  : "";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
@@ -15,6 +24,23 @@ const nextConfig: NextConfig = {
     "jwks-rsa",
     "jose",
   ],
+
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "firebasestorage.googleapis.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.firebasestorage.app",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+    ],
+  },
 
   async headers() {
     return [
@@ -50,12 +76,17 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://www.googletagmanager.com",
+              "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://www.googletagmanager.com https://apis.google.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' data: blob: https://cdn.razorpay.com https://firebasestorage.googleapis.com https://www.google-analytics.com",
               "font-src 'self' https://fonts.gstatic.com",
               "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com",
-              "frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com",
+              [
+                "frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com",
+                firebaseAuthOrigin,
+              ]
+                .filter(Boolean)
+                .join(" "),
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

@@ -7,10 +7,18 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function hasAdminClaim() {
+      return request.auth.token.keys().hasAny(['admin']) &&
+        request.auth.token.admin == true;
+    }
+
     function isAdmin() {
+      // Preferred authorization uses Firebase Auth custom claim `{ admin: true }` (`hasAdminClaim()`).
+      // Transitional UID fallback preserves existing production admin access ONLY until `{ admin: true }`
+      // custom claims are provisioned and verified on both `pearlvera-staging` and `pearlvera-store-d8d67`.
       return isAuthenticated() && (
-        request.auth.uid == 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2' ||
-        (request.auth.token.keys().hasAny(['admin']) && request.auth.token.admin == true)
+        hasAdminClaim() ||
+        request.auth.uid == 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2'
       );
     }
 
@@ -18,60 +26,137 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isValidCreatedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUpdatedString(data, prev, field, maxLen) {
+      return !(field in data.diff(prev).affectedKeys()) ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
     // Products collection:
-    // Public catalog read access for storefront; modifications restricted strictly to admin.
+    // - Single-document gets allow visible products and legacy docs omitting `visible`, while hiding `visible == false`.
+    // - Collection list queries require `isAdmin()` or explicit `where('visible', '==', true)` filter.
+    // - Storefront queries read filtered visible products via server APIs (`GET /api/products`, `adminDb`).
+    // - All writes remain restricted strictly to admin.
     match /products/{productId} {
-      allow read: if true;
+      allow get: if isAdmin() || resource.data.get('visible', true) != false;
+      allow list: if isAdmin() || resource.data.visible == true;
       allow create, update, delete: if isAdmin();
     }
 
     // User profiles collection:
-    // Users may read and update only their own profile; admin may inspect customer records.
+    // - Owners may read, create, and update only allow-listed profile fields on their own document.
+    // - `uid`, `createdAt`, and privileged fields cannot be added or modified; deletion is forbidden.
+    // - Admin may inspect customer records.
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow write: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        request.resource.data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'phone',
+          'address',
+          'city',
+          'state',
+          'pinCode',
+          'addresses',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        isValidCreatedString(request.resource.data, 'name', 200) &&
+        isValidCreatedString(request.resource.data, 'email', 320) &&
+        isValidCreatedString(request.resource.data, 'phone', 40) &&
+        isValidCreatedString(request.resource.data, 'address', 500) &&
+        isValidCreatedString(request.resource.data, 'city', 120) &&
+        isValidCreatedString(request.resource.data, 'state', 120) &&
+        isValidCreatedString(request.resource.data, 'pinCode', 20) &&
+        (!('addresses' in request.resource.data) ||
+          (request.resource.data.addresses is list && request.resource.data.addresses.size() <= 20));
+
+      allow update: if isOwner(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'phone',
+          'address',
+          'city',
+          'state',
+          'pinCode',
+          'addresses',
+          'updatedAt'
+        ]) &&
+        request.resource.data.get('uid', userId) == userId &&
+        (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid) &&
+        request.resource.data.updatedAt == request.time &&
+        isValidUpdatedString(request.resource.data, resource.data, 'name', 200) &&
+        isValidUpdatedString(request.resource.data, resource.data, 'email', 320) &&
+        isValidUpdatedString(request.resource.data, resource.data, 'phone', 40) &&
+        isValidUpdatedString(request.resource.data, resource.data, 'address', 500) &&
+        isValidUpdatedString(request.resource.data, resource.data, 'city', 120) &&
+        isValidUpdatedString(request.resource.data, resource.data, 'state', 120) &&
+        isValidUpdatedString(request.resource.data, resource.data, 'pinCode', 20) &&
+        (!('addresses' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          (request.resource.data.addresses is list && request.resource.data.addresses.size() <= 20));
+
+      allow delete: if false;
     }
 
     // Orders collection:
-    // - Orders are created AUTHORITATIVELY on the server via Admin SDK in /api/orders/create.
-    // - Clients CANNOT create orders directly (prevents price, payment status, or inventory spoofing).
-    // - Clients CANNOT delete orders.
-    // - Customers can only read orders where userId matches their authenticated UID.
-    // - Customers may ONLY request cancellation on Processing orders by setting cancellationRequested.
-    // - All status transitions, stock restoration, and refunds must be processed through backend endpoints.
+    // - Orders are created authoritatively on the server via Admin SDK in /api/orders/create and /api/razorpay/webhook.
+    // - Clients cannot create or delete orders directly.
+    // - Customers can only read orders where `userId == request.auth.uid`.
+    // - Customers may submit a single idempotent cancellation request while status is `Processing`,
+    //   with server timestamp `request.time`.
+    // - All admin order status transitions, stock restorations, and refunds must execute via protected server APIs.
     match /orders/{orderId} {
       allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
       allow create: if false;
       allow delete: if false;
-      allow update: if isAdmin() || (
-        isAuthenticated() &&
+      allow update: if isAuthenticated() &&
         resource.data.userId == request.auth.uid &&
         resource.data.status == 'Processing' &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancellationRequested', 'cancellationRequestedAt']) &&
-        request.resource.data.cancellationRequested == true
-      );
+        resource.data.get('cancellationRequested', false) == false &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'cancellationRequested',
+          'cancellationRequestedAt'
+        ]) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasAll([
+          'cancellationRequested',
+          'cancellationRequestedAt'
+        ]) &&
+        request.resource.data.cancellationRequested == true &&
+        request.resource.data.cancellationRequestedAt == request.time;
     }
 
-    // Webhook events:
-    // Internal deduplication and tracking. Restricted completely from direct client access.
+    // Server-only collections:
+    // Restricted completely from direct client SDK access (accessed exclusively via Firebase Admin SDK).
+    match /inquiries/{inquiryId} {
+      allow read, write: if false;
+    }
+
+    match /contactRateLimits/{limitId} {
+      allow read, write: if false;
+    }
+
     match /webhookEvents/{eventId} {
       allow read, write: if false;
     }
 
-    // Payment claims:
-    // Internal transaction idempotency claim tracking. Restricted completely from direct client access.
     match /paymentClaims/{paymentId} {
       allow read, write: if false;
     }
 
-    // Checkout intents:
-    // Internal server-authoritative checkout intent tracking. Restricted completely from direct client access.
     match /checkoutIntents/{intentId} {
       allow read, write: if false;
     }
 
-    // Reconciliation cases:
-    // Internal exception, failed fulfillment, and refund tracking. Restricted completely from direct client access.
     match /reconciliationCases/{caseId} {
       allow read, write: if false;
     }

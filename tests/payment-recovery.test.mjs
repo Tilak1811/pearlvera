@@ -5,6 +5,9 @@ import {
     validateCheckoutIntent,
     isIntentExpired,
     buildCheckoutIntentPayload,
+    isValidProductId,
+    validateProductForCheckout,
+    PRODUCT_UNAVAILABLE_ERROR,
     processRefundSafely,
     fulfillOrder,
 } from '../lib/orderFulfillment.ts';
@@ -721,5 +724,336 @@ describe('Integration Tests: Payment Recovery & Concurrency Scenarios', () => {
         // A second delivery detects status === 'processed' and exits with duplicate: true
         const isDuplicate = eventSnap.exists && eventSnap.data()?.status === 'processed';
         assert.equal(isDuplicate, true);
+    });
+});
+
+describe('Unit & Integration Tests: Hidden Product Checkout Protection', () => {
+    test('isValidProductId rejects empty, whitespace, slash, oversized, and reserved __*__ IDs', () => {
+        assert.equal(isValidProductId('crystal-charm'), true);
+        assert.equal(isValidProductId('pearl_bloom-2026'), true);
+        assert.equal(isValidProductId(''), false);
+        assert.equal(isValidProductId(' crystal-charm '), false);
+        assert.equal(isValidProductId('products/crystal-charm'), false);
+        assert.equal(isValidProductId('__reserved__'), false);
+        assert.equal(isValidProductId('a'.repeat(201)), false);
+        assert.equal(isValidProductId(123), false);
+        assert.equal(isValidProductId(null), false);
+    });
+
+    test('validateProductForCheckout rejects hidden products safely without leaking details', () => {
+        const hiddenResult = validateProductForCheckout(
+            { name: 'Secret Draft Bag', price: 9999, stock: 10, visible: false },
+            1
+        );
+        const missingResult = validateProductForCheckout(undefined, 1);
+
+        assert.equal(hiddenResult.valid, false);
+        assert.equal(hiddenResult.reason, 'UNAVAILABLE');
+        assert.equal(hiddenResult.error, PRODUCT_UNAVAILABLE_ERROR);
+        assert.equal(hiddenResult.error.includes('Secret Draft Bag'), false);
+        assert.equal(hiddenResult.error.includes('9999'), false);
+        assert.equal(hiddenResult.error.includes('visible'), false);
+        assert.equal(hiddenResult.error.includes('hidden'), false);
+        assert.equal(missingResult.error, hiddenResult.error);
+    });
+
+    test('validateProductForCheckout allows visible and legacy (missing visible) products and enforces price/stock', () => {
+        const visibleRes = validateProductForCheckout(
+            { name: 'Pearl Bloom', image: '/p.jpg', price: 3499, stock: 3, visible: true },
+            2
+        );
+        assert.equal(visibleRes.valid, true);
+        assert.equal(visibleRes.product.price, 3499);
+        assert.equal(visibleRes.product.stock, 3);
+
+        // Legacy product omitting `visible` field
+        const legacyRes = validateProductForCheckout(
+            { name: 'Legacy Pearl', image: '/l.jpg', price: 2999, stock: 2 },
+            1
+        );
+        assert.equal(legacyRes.valid, true);
+        assert.equal(legacyRes.product.name, 'Legacy Pearl');
+
+        // Invalid price and insufficient stock
+        assert.equal(
+            validateProductForCheckout({ name: 'Bad', price: -5, stock: 2, visible: true }, 1).valid,
+            false
+        );
+        assert.equal(
+            validateProductForCheckout({ name: 'Low', price: 500, stock: 1, visible: true }, 2).reason,
+            'INSUFFICIENT_STOCK'
+        );
+    });
+
+    test('Mixed cart containing one visible and one hidden product is rejected completely', () => {
+        const catalog = new Map([
+            ['vis-1', { name: 'Visible Purse', price: 3000, stock: 5, visible: true }],
+            ['hid-1', { name: 'Draft Purse', price: 4500, stock: 5, visible: false }],
+        ]);
+        const requested = [
+            { productId: 'vis-1', quantity: 1 },
+            { productId: 'hid-1', quantity: 1 },
+        ];
+
+        const results = requested.map((item) =>
+            validateProductForCheckout(catalog.get(item.productId), item.quantity)
+        );
+        const failed = results.find((res) => !res.valid);
+
+        assert.ok(failed);
+        assert.equal(failed.reason, 'UNAVAILABLE');
+        assert.equal(failed.error, PRODUCT_UNAVAILABLE_ERROR);
+    });
+
+    test('fulfillOrder aborts, preserves stock, and triggers refund if a product becomes hidden before fulfillment', async () => {
+        const store = new Map();
+        const getBucket = (name) => {
+            if (!store.has(name)) store.set(name, new Map());
+            return store.get(name);
+        };
+        const db = {
+            collection(collName) {
+                const bucket = getBucket(collName);
+                return {
+                    doc(id) {
+                        const docId = id || `auto_${Math.random().toString(36).slice(2, 8)}`;
+                        const ref = { collName, id: docId };
+                        return {
+                            ...ref,
+                            async get() {
+                                const data = bucket.get(docId);
+                                return {
+                                    exists: data !== undefined,
+                                    id: docId,
+                                    data: () => (data ? { ...data } : undefined),
+                                };
+                            },
+                            async set(val, opts) {
+                                const prev = opts?.merge ? bucket.get(docId) || {} : {};
+                                bucket.set(docId, { ...prev, ...val });
+                            },
+                        };
+                    },
+                    where(field, _op, value) {
+                        return {
+                            limit() {
+                                return {
+                                    __query: { collName, field, value },
+                                };
+                            },
+                        };
+                    },
+                };
+            },
+            async runTransaction(fn) {
+                const tx = {
+                    async get(target) {
+                        if (target.__query) {
+                            const bucket = getBucket(target.__query.collName);
+                            const docs = [];
+                            for (const [id, data] of bucket.entries()) {
+                                if (data[target.__query.field] === target.__query.value) {
+                                    docs.push({ id, data: () => ({ ...data }) });
+                                }
+                            }
+                            return { empty: docs.length === 0, docs };
+                        }
+                        const bucket = getBucket(target.collName);
+                        const data = bucket.get(target.id);
+                        return {
+                            exists: data !== undefined,
+                            id: target.id,
+                            data: () => (data ? { ...data } : undefined),
+                        };
+                    },
+                    set(ref, val) {
+                        getBucket(ref.collName).set(ref.id, { ...val });
+                    },
+                    update(ref, val) {
+                        const bucket = getBucket(ref.collName);
+                        bucket.set(ref.id, { ...(bucket.get(ref.id) || {}), ...val });
+                    },
+                };
+                return fn(tx);
+            },
+        };
+
+        await db.collection('products').doc('vis-1').set({
+            name: 'Visible Bag',
+            price: 3000,
+            stock: 4,
+            visible: true,
+        });
+        await db.collection('products').doc('hid-1').set({
+            name: 'Hidden Draft Bag',
+            price: 5000,
+            stock: 3,
+            visible: false,
+        });
+        await db.collection('checkoutIntents').doc('order_rzp_mixed').set({
+            id: 'order_rzp_mixed',
+            userId: 'cust_1',
+            items: [
+                { productId: 'vis-1', name: 'Visible Bag', image: '/v.jpg', price: 3000, quantity: 1 },
+                { productId: 'hid-1', name: 'Hidden Draft Bag', image: '/h.jpg', price: 5000, quantity: 1 },
+            ],
+            customer: { name: 'Customer', email: 'c@example.com', phone: '9876543210' },
+            shippingAddress: {
+                fullName: 'Customer',
+                phone: '9876543210',
+                street: '1 Street',
+                city: 'Mumbai',
+                state: 'Maharashtra',
+                pinCode: '400001',
+            },
+            subtotal: 8000,
+            shipping: 0,
+            total: 8000,
+            amountInPaise: 800000,
+            currency: 'INR',
+            status: 'pending',
+        });
+
+        let refunded = false;
+        const rzp = {
+            payments: {
+                async refund() {
+                    refunded = true;
+                    return { id: 'rfnd_auto_hidden', status: 'processed' };
+                },
+            },
+        };
+
+        const res = await fulfillOrder(db, rzp, {
+            razorpayPaymentId: 'pay_mixed_hidden_01',
+            razorpayOrderId: 'order_rzp_mixed',
+            userId: 'cust_1',
+            paymentAmountPaise: 800000,
+            paymentCurrency: 'INR',
+            source: 'client',
+        });
+
+        assert.equal(res.success, false);
+        assert.equal(res.code, 'INSUFFICIENT_STOCK');
+        assert.equal(res.error.includes('Hidden Draft Bag'), false);
+        assert.equal(refunded, true);
+        assert.equal((await db.collection('products').doc('vis-1').get()).data().stock, 4);
+        assert.equal((await db.collection('products').doc('hid-1').get()).data().stock, 3);
+        assert.equal(getBucket('orders').size, 0);
+        const recSnap = await db.collection('reconciliationCases').doc('pay_mixed_hidden_01').get();
+        assert.equal(recSnap.exists, true);
+        assert.equal(recSnap.data().details, PRODUCT_UNAVAILABLE_ERROR);
+    });
+
+    test('fulfillOrder succeeds for legacy products omitting visible field', async () => {
+        const store = new Map();
+        const getBucket = (name) => {
+            if (!store.has(name)) store.set(name, new Map());
+            return store.get(name);
+        };
+        const db = {
+            collection(collName) {
+                const bucket = getBucket(collName);
+                return {
+                    doc(id) {
+                        const docId = id || `auto_${Math.random().toString(36).slice(2, 8)}`;
+                        const ref = { collName, id: docId };
+                        return {
+                            ...ref,
+                            async get() {
+                                const data = bucket.get(docId);
+                                return {
+                                    exists: data !== undefined,
+                                    id: docId,
+                                    data: () => (data ? { ...data } : undefined),
+                                };
+                            },
+                            async set(val, opts) {
+                                const prev = opts?.merge ? bucket.get(docId) || {} : {};
+                                bucket.set(docId, { ...prev, ...val });
+                            },
+                        };
+                    },
+                    where(field, _op, value) {
+                        return {
+                            limit() {
+                                return { __query: { collName, field, value } };
+                            },
+                        };
+                    },
+                };
+            },
+            async runTransaction(fn) {
+                const tx = {
+                    async get(target) {
+                        if (target.__query) {
+                            const bucket = getBucket(target.__query.collName);
+                            const docs = [];
+                            for (const [id, data] of bucket.entries()) {
+                                if (data[target.__query.field] === target.__query.value) {
+                                    docs.push({ id, data: () => ({ ...data }) });
+                                }
+                            }
+                            return { empty: docs.length === 0, docs };
+                        }
+                        const data = getBucket(target.collName).get(target.id);
+                        return {
+                            exists: data !== undefined,
+                            id: target.id,
+                            data: () => (data ? { ...data } : undefined),
+                        };
+                    },
+                    set(ref, val) {
+                        getBucket(ref.collName).set(ref.id, { ...val });
+                    },
+                    update(ref, val) {
+                        const bucket = getBucket(ref.collName);
+                        bucket.set(ref.id, { ...(bucket.get(ref.id) || {}), ...val });
+                    },
+                };
+                return fn(tx);
+            },
+        };
+
+        await db.collection('products').doc('legacy-bag').set({
+            name: 'Legacy Pearl Bag',
+            price: 2500,
+            stock: 3,
+        });
+        await db.collection('checkoutIntents').doc('order_rzp_legacy').set({
+            id: 'order_rzp_legacy',
+            userId: 'cust_2',
+            items: [
+                { productId: 'legacy-bag', name: 'Legacy Pearl Bag', image: '/l.jpg', price: 2500, quantity: 1 },
+            ],
+            customer: { name: 'Customer', email: 'c@example.com', phone: '9876543210' },
+            shippingAddress: {
+                fullName: 'Customer',
+                phone: '9876543210',
+                street: '1 Street',
+                city: 'Mumbai',
+                state: 'Maharashtra',
+                pinCode: '400001',
+            },
+            subtotal: 2500,
+            shipping: 0,
+            total: 2500,
+            amountInPaise: 250000,
+            currency: 'INR',
+            status: 'pending',
+        });
+
+        const res = await fulfillOrder(db, { payments: { async refund() {} } }, {
+            razorpayPaymentId: 'pay_legacy_01',
+            razorpayOrderId: 'order_rzp_legacy',
+            userId: 'cust_2',
+            paymentAmountPaise: 250000,
+            paymentCurrency: 'INR',
+            source: 'client',
+        });
+
+        assert.equal(res.success, true);
+        assert.equal((await db.collection('products').doc('legacy-bag').get()).data().stock, 2);
+        assert.equal(getBucket('orders').size, 1);
     });
 });

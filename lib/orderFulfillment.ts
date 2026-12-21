@@ -189,6 +189,119 @@ export function checkDuplicatePaymentOrder(
     return { isDuplicate: false };
 }
 
+export const PRODUCT_UNAVAILABLE_ERROR =
+    'One of the products is no longer available.';
+
+export type CheckoutProductValidationResult =
+    | {
+          valid: true;
+          product: {
+              name: string;
+              image: string;
+              price: number;
+              stock: number;
+          };
+      }
+    | {
+          valid: false;
+          reason: 'UNAVAILABLE' | 'INVALID_PRODUCT' | 'INSUFFICIENT_STOCK';
+          error: string;
+      };
+
+/**
+ * Validates that a product ID is a non-empty, safe Firestore document ID
+ * (rejecting path separators, surrounding whitespace, oversized IDs, and
+ * Firestore reserved `__*__` IDs).
+ */
+export function isValidProductId(productId: unknown): productId is string {
+    return (
+        typeof productId === 'string' &&
+        productId.length > 0 &&
+        productId === productId.trim() &&
+        productId.length <= 200 &&
+        !productId.includes('/') &&
+        !(productId.startsWith('__') && productId.endsWith('__'))
+    );
+}
+
+/**
+ * Validates a Firestore product record for checkout and order fulfillment.
+ * - Rejects missing documents and explicitly hidden products (`visible === false`)
+ *   using the exact same safe error message so callers cannot probe hidden IDs.
+ * - Preserves legacy products where `visible` is missing (`undefined`).
+ * - Validates name, authoritative price, and integer stock server-side.
+ */
+export function validateProductForCheckout(
+    productData: unknown,
+    requestedQuantity: number
+): CheckoutProductValidationResult {
+    if (!productData || typeof productData !== 'object') {
+        return {
+            valid: false,
+            reason: 'UNAVAILABLE',
+            error: PRODUCT_UNAVAILABLE_ERROR,
+        };
+    }
+
+    const data = productData as {
+        name?: unknown;
+        image?: unknown;
+        price?: unknown;
+        stock?: unknown;
+        visible?: unknown;
+    };
+
+    if (data.visible === false) {
+        return {
+            valid: false,
+            reason: 'UNAVAILABLE',
+            error: PRODUCT_UNAVAILABLE_ERROR,
+        };
+    }
+
+    const name = typeof data.name === 'string' ? data.name : '';
+    const image = typeof data.image === 'string' ? data.image : '';
+    const price = Number(data.price);
+    const stock = Number(data.stock ?? 0);
+
+    if (!name) {
+        return {
+            valid: false,
+            reason: 'INVALID_PRODUCT',
+            error: 'A product has an invalid name.',
+        };
+    }
+
+    if (!Number.isFinite(price) || price < 0) {
+        return {
+            valid: false,
+            reason: 'INVALID_PRODUCT',
+            error: 'A product has an invalid price.',
+        };
+    }
+
+    if (!Number.isInteger(stock) || stock < 0) {
+        return {
+            valid: false,
+            reason: 'INVALID_PRODUCT',
+            error: 'A product has invalid stock.',
+        };
+    }
+
+    if (stock < requestedQuantity) {
+        return {
+            valid: false,
+            reason: 'INSUFFICIENT_STOCK',
+            error: `Not enough stock for "${name}". Only ${stock} available.`,
+        };
+    }
+
+    return {
+        valid: true,
+        product: { name, image, price, stock },
+    };
+}
+
 /**
  * Validates a retrieved checkout intent against the fulfillment context.
  * Guarantees that payment amounts, currency, customer ownership, and item lists match.
@@ -467,36 +580,42 @@ export async function executeFulfillmentTransaction(
         const productRef = adminDb.collection('products').doc(item.productId);
         const productSnap = await transaction.get(productRef);
 
-        if (!productSnap.exists) {
-            return {
-                status: 'insufficient_stock',
-                outOfStockItem: item.name || item.productId,
-                details: `Product "${item.name || item.productId}" was not found in catalog.`,
+        const productValidation = validateProductForCheckout(
+            productSnap.exists ? productSnap.data() : undefined,
+            item.quantity
+        );
+
+        if (!productValidation.valid) {
+            if (productValidation.reason === 'UNAVAILABLE') {
+                return {
+                    status: 'insufficient_stock',
+                    outOfStockItem: item.productId,
+                    details: PRODUCT_UNAVAILABLE_ERROR,
+                };
+            }
+
+            const productData = productSnap.data() as {
+                stock?: unknown;
+                name?: unknown;
             };
-        }
+            const currentStock = Number(productData?.stock ?? 0);
+            const displayName = String(productData?.name || item.name);
 
-        const productData = productSnap.data() as {
-            stock?: unknown;
-            name?: unknown;
-        };
-        const currentStock = Number(productData.stock ?? 0);
-
-        if (
-            !Number.isInteger(currentStock) ||
-            currentStock < item.quantity
-        ) {
             return {
                 status: 'insufficient_stock',
-                outOfStockItem: String(productData.name || item.name),
-                details: `Insufficient stock for "${productData.name || item.name}". Requested: ${item.quantity}, Available: ${currentStock}.`,
+                outOfStockItem: displayName,
+                details:
+                    productValidation.reason === 'INSUFFICIENT_STOCK'
+                        ? `Insufficient stock for "${displayName}". Requested: ${item.quantity}, Available: ${currentStock}.`
+                        : productValidation.error,
             };
         }
 
         productSnapshots.push({
             ref: productRef,
-            currentStock,
+            currentStock: productValidation.product.stock,
             requestedQuantity: item.quantity,
-            name: String(productData.name || item.name),
+            name: productValidation.product.name,
         });
     }
 
