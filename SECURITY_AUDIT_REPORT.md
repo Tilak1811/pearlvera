@@ -92,7 +92,7 @@ A comprehensive application security and payment security audit was conducted on
   * `app/api/orders/status/route.ts`
   * `app/api/razorpay/refund/route.ts`
   * `app/api/razorpay/refund/status/route.ts`
-* **Fix:** Replaced hardcoded `const ADMIN_UID = 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2'` with `const ADMIN_UID = process.env.ADMIN_UID || 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2'`, enabling environment-driven rotation while preserving backward compatibility.
+* **Fix:** Replaced hardcoded `const ADMIN_UID = '<REDACTED_ADMIN_UID>'` with `const ADMIN_UID = process.env.ADMIN_UID || '<REDACTED_ADMIN_UID>'`, enabling environment-driven rotation while preserving backward compatibility.
 
 ### 6. `next.config.ts`
 * **Fingerprinting:** Added `poweredByHeader: false` to eliminate `X-Powered-By: Next.js`.

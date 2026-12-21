@@ -250,7 +250,7 @@ describe('Order Status Lifecycle & Transitions', () => {
 });
 
 describe('Admin Authorization Logic', () => {
-    const DEFAULT_ADMIN_UID = 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+    const DEFAULT_ADMIN_UID = 'fixture_default_admin_uid';
 
     function isAuthorizedAdmin(uid, configuredAdminUid = undefined) {
         const targetAdminUid = configuredAdminUid || DEFAULT_ADMIN_UID;
@@ -258,7 +258,7 @@ describe('Admin Authorization Logic', () => {
     }
 
     test('Default admin UID is authorized', () => {
-        assert.equal(isAuthorizedAdmin('Gv0dgh6nH9gsyiDdZDTuXilUzPm2'), true);
+        assert.equal(isAuthorizedAdmin('fixture_default_admin_uid'), true);
     });
 
     test('Non-admin customer UID is forbidden', () => {
@@ -267,6 +267,6 @@ describe('Admin Authorization Logic', () => {
 
     test('Custom environment configured ADMIN_UID is respected', () => {
         assert.equal(isAuthorizedAdmin('custom_admin_uid_777', 'custom_admin_uid_777'), true);
-        assert.equal(isAuthorizedAdmin('Gv0dgh6nH9gsyiDdZDTuXilUzPm2', 'custom_admin_uid_777'), false);
+        assert.equal(isAuthorizedAdmin('fixture_default_admin_uid', 'custom_admin_uid_777'), false);
     });
 });
