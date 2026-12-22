@@ -19,6 +19,11 @@ type CartContextType = {
         product: Product
     ) => void;
 
+    setItemQuantity: (
+        product: Product,
+        quantity: number
+    ) => void;
+
     removeFromCart: (
         id: string
     ) => void;
@@ -188,6 +193,87 @@ export function CartProvider({
 
 
     // ==========================================
+    // SET ITEM QUANTITY (BUY NOW)
+    // ==========================================
+
+    function setItemQuantity(
+        product: Product,
+        quantity: number
+    ) {
+
+        const stock =
+            product.stock ?? 0;
+
+        if (stock <= 0) {
+            return;
+        }
+
+        const targetQuantity = Math.min(
+            Math.max(1, Math.floor(quantity)),
+            stock
+        );
+
+        const existing =
+            cart.find(
+                (item) =>
+                    item.id === product.id
+            );
+
+        if (
+            existing &&
+            existing.quantity === targetQuantity
+        ) {
+            return;
+        }
+
+        const addedQuantity = existing
+            ? targetQuantity - existing.quantity
+            : targetQuantity;
+
+        if (addedQuantity > 0) {
+            trackAddToCart({
+                item_id: String(product.id),
+                item_name: product.name,
+                price: product.price,
+                quantity: addedQuantity,
+                item_category: product.category,
+            });
+        }
+
+        setCart((current) => {
+
+            const currentExisting =
+                current.find(
+                    (item) =>
+                        item.id === product.id
+                );
+
+            if (currentExisting) {
+                return current.map(
+                    (item) =>
+                        item.id === product.id
+                            ? {
+                                ...item,
+                                quantity: targetQuantity,
+                            }
+                            : item
+                );
+            }
+
+            return [
+                ...current,
+                {
+                    ...product,
+                    quantity: targetQuantity,
+                },
+            ];
+
+        });
+
+    }
+
+
+    // ==========================================
     // INCREASE QUANTITY
     // ==========================================
 
@@ -290,6 +376,7 @@ export function CartProvider({
             value={{
                 cart,
                 addToCart,
+                setItemQuantity,
                 removeFromCart,
                 clearCart,
                 increaseQuantity,

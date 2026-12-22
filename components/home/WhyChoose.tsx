@@ -4,6 +4,7 @@ import {
     Truck,
     Sparkles,
 } from 'lucide-react';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 const features = [
     {
@@ -56,30 +57,33 @@ export default function WhyChoose() {
 
                 <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
 
-                    {features.map((feature) => {
+                    {features.map((feature, index) => {
 
                         const Icon = feature.icon;
 
                         return (
-                            <div
+                            <ScrollReveal
                                 key={feature.title}
-                                className="rounded-3xl border border-stone-200 bg-[#FAF8F5] p-6 transition hover:-translate-y-2 hover:shadow-xl sm:p-8"
+                                delay={index * 0.06}
+                                className="h-full"
                             >
+                                <div className="h-full rounded-3xl border border-stone-200 bg-[#FAF8F5] p-6 transition hover:-translate-y-1.5 hover:shadow-xl sm:p-8">
 
-                                <Icon
-                                    size={32}
-                                    className="text-stone-900 sm:h-9 sm:w-9"
-                                />
+                                    <Icon
+                                        size={32}
+                                        className="text-stone-900 sm:h-9 sm:w-9"
+                                    />
 
-                                <h3 className="mt-4 text-xl font-semibold text-stone-900 sm:mt-6 sm:text-2xl">
-                                    {feature.title}
-                                </h3>
+                                    <h3 className="mt-4 text-xl font-semibold text-stone-900 sm:mt-6 sm:text-2xl">
+                                        {feature.title}
+                                    </h3>
 
-                                <p className="mt-2 text-sm leading-6 text-stone-600 sm:mt-4 sm:text-base sm:leading-7">
-                                    {feature.description}
-                                </p>
+                                    <p className="mt-2 text-sm leading-6 text-stone-600 sm:mt-4 sm:text-base sm:leading-7">
+                                        {feature.description}
+                                    </p>
 
-                            </div>
+                                </div>
+                            </ScrollReveal>
                         );
                     })}
 

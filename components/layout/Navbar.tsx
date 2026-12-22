@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import CartDrawer from '@/components/cart/CartDrawer';
 import { useCart } from '@/hooks/useCart';
 import { useWishlist } from '@/hooks/useWishlist';
+import { CART_BUMP_EVENT } from '@/lib/flyToCart';
 
 const NAV_LINKS = [
     ['Home', '/'],
@@ -18,11 +19,37 @@ const NAV_LINKS = [
 export default function Navbar() {
     const [cartOpen, setCartOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [cartBumping, setCartBumping] = useState(false);
     const hamburgerRef = useRef<HTMLButtonElement | null>(null);
     const scrollYRef = useRef(0);
+    const bumpTimerRef = useRef<number | null>(null);
 
     const { cart } = useCart();
     const { wishlist } = useWishlist();
+
+    useEffect(() => {
+        function handleCartBump() {
+            setCartBumping(false);
+            window.requestAnimationFrame(() => {
+                setCartBumping(true);
+                if (bumpTimerRef.current !== null) {
+                    window.clearTimeout(bumpTimerRef.current);
+                }
+                bumpTimerRef.current = window.setTimeout(() => {
+                    setCartBumping(false);
+                    bumpTimerRef.current = null;
+                }, 360);
+            });
+        }
+
+        window.addEventListener(CART_BUMP_EVENT, handleCartBump);
+        return () => {
+            window.removeEventListener(CART_BUMP_EVENT, handleCartBump);
+            if (bumpTimerRef.current !== null) {
+                window.clearTimeout(bumpTimerRef.current);
+            }
+        };
+    }, []);
 
     const cartCount = cart.reduce(
         (total, item) => total + item.quantity,
@@ -155,7 +182,7 @@ export default function Navbar() {
                         <Link
                             href="/wishlist"
                             aria-label="Wishlist"
-                            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
+                            className="btn-squeeze relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
                         >
 
                             <Heart
@@ -179,9 +206,10 @@ export default function Navbar() {
 
                         <button
                             type="button"
+                            data-cart-target="true"
                             onClick={() => setCartOpen(true)}
                             aria-label="Shopping cart"
-                            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
+                            className={`btn-squeeze relative inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950 ${cartBumping ? 'pv-cart-bump' : ''}`}
                         >
 
                             <ShoppingBag
@@ -206,7 +234,7 @@ export default function Navbar() {
                         <Link
                             href="/account"
                             aria-label="My account"
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
+                            className="btn-squeeze inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
                         >
                             <User size={22} />
                         </Link>

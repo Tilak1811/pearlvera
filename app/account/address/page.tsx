@@ -10,7 +10,6 @@ import {
     Pencil,
     Trash2,
     X,
-    Check,
     Home,
     Briefcase,
     MapPinned,
@@ -18,6 +17,7 @@ import {
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SuccessCheckmark from '@/components/ui/SuccessCheckmark';
 
 import { useAuth } from '@/context/AuthContext';
 
@@ -740,9 +740,13 @@ export default function AddressPage() {
 
                     {saved && (
 
-                        <div className="mb-6 flex items-center gap-2 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-700">
+                        <div
+                            role="status"
+                            aria-live="polite"
+                            className="pv-success-pop mb-6 flex items-center gap-2.5 rounded-2xl border border-[#C5A880]/50 bg-[#FAF4EC] px-5 py-4 text-sm text-stone-800"
+                        >
 
-                            <Check size={17} />
+                            <SuccessCheckmark size="sm" />
 
                             Address saved successfully.
 

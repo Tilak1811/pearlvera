@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -12,6 +13,7 @@ import { motion } from 'framer-motion';
 
 import { useCart } from '@/hooks/useCart';
 import { useWishlist } from '@/hooks/useWishlist';
+import { flyToCart } from '@/lib/flyToCart';
 
 import type { Product } from '@/lib/types';
 
@@ -32,6 +34,9 @@ export default function ProductCard({
         toggleWishlist,
         isWishlisted,
     } = useWishlist();
+
+    const imageContainerRef = useRef<HTMLDivElement | null>(null);
+    const [heartPulse, setHeartPulse] = useState(false);
 
 
     // ==========================================
@@ -87,6 +92,11 @@ export default function ProductCard({
 
         addToCart(product);
 
+        flyToCart({
+            sourceElement: imageContainerRef.current,
+            imageUrl: productImage,
+        });
+
     }
 
 
@@ -101,7 +111,13 @@ export default function ProductCard({
         event.preventDefault();
         event.stopPropagation();
 
+        const willBeFavorite = !isFavorite;
         toggleWishlist(product);
+
+        if (willBeFavorite) {
+            setHeartPulse(false);
+            window.requestAnimationFrame(() => setHeartPulse(true));
+        }
 
     }
 
@@ -141,7 +157,10 @@ export default function ProductCard({
                     aria-label={`View ${product.name}`}
                 >
 
-                    <div className="relative aspect-square overflow-hidden bg-[#F7F3EE]">
+                    <div
+                        ref={imageContainerRef}
+                        className="relative aspect-square overflow-hidden bg-[#F7F3EE]"
+                    >
 
 
                         <Image
@@ -190,21 +209,23 @@ export default function ProductCard({
                 <button
                     type="button"
                     onClick={handleWishlist}
+                    aria-pressed={isFavorite}
                     aria-label={
                         isFavorite
                             ? `Remove ${product.name} from wishlist`
                             : `Add ${product.name} to wishlist`
                     }
-                    className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md transition duration-300 hover:scale-110 sm:right-5 sm:top-5"
+                    className="btn-squeeze absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-md backdrop-blur-sm hover:scale-105 sm:right-5 sm:top-5"
                 >
 
                     <Heart
                         size={19}
-                        className={
+                        onAnimationEnd={() => setHeartPulse(false)}
+                        className={`transition-colors duration-200 ${
                             isFavorite
-                                ? 'fill-red-500 text-red-500'
-                                : 'text-stone-700'
-                        }
+                                ? 'fill-[#B68D61] text-[#B68D61]'
+                                : 'text-stone-700 hover:text-[#A68A68]'
+                        } ${heartPulse ? 'pv-heart-pop' : ''}`}
                     />
 
                 </button>
@@ -360,9 +381,9 @@ export default function ProductCard({
                     type="button"
                     onClick={handleAddToCart}
                     disabled={isOutOfStock}
-                    className={`mt-auto flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition duration-300 active:scale-[0.98] sm:gap-2 sm:py-4 sm:text-base ${isOutOfStock
+                    className={`btn-squeeze mt-auto flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium sm:gap-2 sm:py-4 sm:text-base ${isOutOfStock
                             ? 'cursor-not-allowed bg-stone-200 text-stone-400'
-                            : 'bg-stone-900 text-white hover:bg-black'
+                            : 'bg-stone-900 text-white hover:bg-black hover:shadow-md'
                         }`}
                 >
 

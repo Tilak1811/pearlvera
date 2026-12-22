@@ -313,14 +313,14 @@ export default function CartPage() {
 
                                 <Link
                                     href="/checkout"
-                                    className="mt-8 flex w-full items-center justify-center rounded-full bg-stone-900 py-4 text-base font-medium text-white transition duration-300 hover:bg-black hover:shadow-lg"
+                                    className="btn-squeeze mt-8 flex w-full items-center justify-center rounded-full bg-stone-900 py-4 text-base font-medium text-white hover:bg-black hover:shadow-lg"
                                 >
                                     Proceed to Checkout
                                 </Link>
 
                                 <Link
                                     href="/shop"
-                                    className="mt-3 flex w-full items-center justify-center rounded-full border border-stone-900 bg-white py-4 text-base font-medium text-stone-900 transition hover:bg-stone-900 hover:text-white"
+                                    className="btn-squeeze mt-3 flex w-full items-center justify-center rounded-full border border-stone-900 bg-white py-4 text-base font-medium text-stone-900 hover:bg-stone-900 hover:text-white"
                                 >
                                     Continue Shopping
                                 </Link>
@@ -366,7 +366,7 @@ export default function CartPage() {
 
                         <Link
                             href="/checkout"
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition hover:bg-black"
+                            className="btn-squeeze inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white hover:bg-black"
                         >
                             Proceed to Checkout
                         </Link>

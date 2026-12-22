@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 const testimonials = [
     {
@@ -41,35 +42,38 @@ export default function Testimonials() {
 
                 <div className="grid gap-5 sm:gap-8 lg:grid-cols-3">
 
-                    {testimonials.map((item) => (
-                        <div
+                    {testimonials.map((item, index) => (
+                        <ScrollReveal
                             key={item.name}
-                            className="flex h-full flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-2 hover:shadow-xl sm:p-8"
+                            delay={index * 0.07}
+                            className="h-full"
                         >
-                            <div className="mb-4 flex sm:mb-5">
-                                {[...Array(5)].map((_, index) => (
-                                    <Star
-                                        key={index}
-                                        size={18}
-                                        className="fill-yellow-400 text-yellow-400"
-                                    />
-                                ))}
-                            </div>
+                            <div className="flex h-full flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:p-8">
+                                <div className="mb-4 flex sm:mb-5">
+                                    {[...Array(5)].map((_, starIdx) => (
+                                        <Star
+                                            key={starIdx}
+                                            size={18}
+                                            className="fill-yellow-400 text-yellow-400"
+                                        />
+                                    ))}
+                                </div>
 
-                            <p className="text-sm leading-7 text-stone-600 italic sm:text-base sm:leading-8">
-                                &ldquo;{item.review}&rdquo;
-                            </p>
-
-                            <div className="mt-auto pt-5 sm:pt-8">
-                                <h3 className="text-lg font-semibold text-stone-900">
-                                    {item.name}
-                                </h3>
-
-                                <p className="text-stone-500">
-                                    {item.city}
+                                <p className="text-sm leading-7 text-stone-600 italic sm:text-base sm:leading-8">
+                                    &ldquo;{item.review}&rdquo;
                                 </p>
+
+                                <div className="mt-auto pt-5 sm:pt-8">
+                                    <h3 className="text-lg font-semibold text-stone-900">
+                                        {item.name}
+                                    </h3>
+
+                                    <p className="text-stone-500">
+                                        {item.city}
+                                    </p>
+                                </div>
                             </div>
-                        </div>
+                        </ScrollReveal>
                     ))}
 
                 </div>

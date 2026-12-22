@@ -7,6 +7,8 @@ import CategoryFilter from '@/components/shop/CategoryFilter';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
+import ProductCardSkeleton from '@/components/ui/ProductCardSkeleton';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 import { fetchPublicProducts } from '@/lib/publicProducts';
 
@@ -19,6 +21,9 @@ export default function ShopPage() {
 
     const [loading, setLoading] =
         useState(true);
+
+    const [loadError, setLoadError] =
+        useState(false);
 
     const [searchValue, setSearchValue] =
         useState('');
@@ -38,6 +43,7 @@ export default function ShopPage() {
             try {
 
                 setLoading(true);
+                setLoadError(false);
 
                 const data = await fetchPublicProducts();
 
@@ -49,6 +55,8 @@ export default function ShopPage() {
                     'Failed to load products:',
                     error
                 );
+
+                setLoadError(true);
 
             } finally {
 
@@ -212,14 +220,28 @@ export default function ShopPage() {
 
                     {loading ? (
 
-                        <div className="py-24 text-center">
+                        <div
+                            role="status"
+                            aria-label="Loading collection"
+                            className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-8"
+                        >
+                            {[1, 2, 3, 4, 5, 6, 7, 8].map((idx) => (
+                                <ProductCardSkeleton key={idx} />
+                            ))}
+                        </div>
 
-                            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-stone-200 border-t-stone-900" />
+                    ) : loadError ? (
 
-                            <p className="mt-5 text-sm text-stone-500">
-                                Loading our collection...
+                        <div className="rounded-3xl border border-stone-200 bg-white px-6 py-16 text-center">
+                            <h2
+                                className="text-3xl text-stone-900"
+                                style={{ fontFamily: 'var(--font-playfair)' }}
+                            >
+                                Unable to load collection
+                            </h2>
+                            <p className="mt-3 text-sm text-stone-600">
+                                Please refresh the page to try again.
                             </p>
-
                         </div>
 
                     ) : filteredProducts.length ===
@@ -258,17 +280,18 @@ export default function ShopPage() {
                         <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-8">
 
                             {filteredProducts.map(
-                                (product) => (
+                                (product, index) => (
 
-                                    <ProductCard
-                                        key={
-                                            product.id
-                                        }
-                                        product={
-                                            product
-                                        }
-                                        headingAs="h2"
-                                    />
+                                    <ScrollReveal
+                                        key={product.id}
+                                        delay={Math.min(index, 7) * 0.04}
+                                        className="h-full"
+                                    >
+                                        <ProductCard
+                                            product={product}
+                                            headingAs="h2"
+                                        />
+                                    </ScrollReveal>
 
                                 )
                             )}

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, Package, ShoppingBag } from 'lucide-react';
+import { Package, ShoppingBag } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import SuccessCheckmark from '@/components/ui/SuccessCheckmark';
 
 function OrderSuccessContent() {
     const searchParams = useSearchParams();
@@ -21,9 +22,9 @@ function OrderSuccessContent() {
 
                     {/* Check */}
 
-                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-stone-900 text-white">
+                    <div className="mx-auto flex justify-center">
 
-                        <Check size={38} strokeWidth={1.7} />
+                        <SuccessCheckmark size="lg" />
 
                     </div>
 

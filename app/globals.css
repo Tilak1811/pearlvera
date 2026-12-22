@@ -3,6 +3,9 @@
 :root {
   --background: #FAF8F5;
   --foreground: #1c1917;
+  --champagne-gold: #C5A880;
+  --champagne-gold-deep: #A68A68;
+  --pearl-surface: #F7F3EE;
 }
 
 @theme inline {
@@ -31,7 +34,7 @@ body {
   padding: 1rem 1.25rem;
   color: #1c1917;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .input::placeholder {
@@ -39,5 +42,146 @@ body {
 }
 
 .input:focus {
-  border-color: #1c1917;
+  border-color: var(--champagne-gold-deep);
+  box-shadow: 0 0 0 3px rgb(197 168 128 / 0.16);
+}
+
+/* ==========================================
+   PEARLVERA LUXURY MOTION PRIMITIVES
+   ========================================== */
+
+.btn-squeeze {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 220ms ease;
+  will-change: transform;
+}
+
+.btn-squeeze:active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.97);
+}
+
+@keyframes pv-heart-pop {
+  0% {
+    transform: scale(0.84);
+  }
+  45% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pv-heart-pop {
+  animation: pv-heart-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pv-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.pv-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f3ede4 20%,
+    #fdfbf8 50%,
+    #f3ede4 80%
+  );
+  background-size: 200% 100%;
+  animation: pv-shimmer 1.7s ease-in-out infinite;
+}
+
+@keyframes pv-cart-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pv-cart-bump {
+  animation: pv-cart-bump 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pv-sticky-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pv-sticky-enter {
+  animation: pv-sticky-enter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pv-success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pv-success-pop {
+  animation: pv-success-pop 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pv-check-draw {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pv-check-draw {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: pv-check-draw 380ms 100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-squeeze,
+  .btn-squeeze:active:not(:disabled):not([aria-disabled='true']) {
+    transition: none;
+    transform: none;
+  }
+
+  .pv-heart-pop,
+  .pv-shimmer,
+  .pv-cart-bump,
+  .pv-sticky-enter,
+  .pv-success-pop {
+    animation: none;
+  }
+
+  .pv-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .pv-shimmer {
+    background: #f3ede4;
+  }
 }

@@ -72,7 +72,10 @@ export default function ProductGallery({
 
             {/* Main Image */}
 
-            <div className="group relative aspect-square w-full min-w-0 overflow-hidden rounded-[32px] bg-white shadow-lg md:flex-1">
+            <div
+                data-product-main-image="true"
+                className="group relative aspect-square w-full min-w-0 overflow-hidden rounded-[32px] bg-white shadow-lg md:flex-1"
+            >
 
                 <AnimatePresence mode="wait">
 

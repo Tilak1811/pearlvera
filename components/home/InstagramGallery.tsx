@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 const images = [
     '/gallery/gallery-1.jpg',
@@ -35,24 +36,26 @@ export default function InstagramGallery() {
 
                 <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
 
-                    {images.map((image) => (
+                    {images.map((image, index) => (
 
-                        <div
+                        <ScrollReveal
                             key={image}
-                            className="group relative aspect-square overflow-hidden rounded-2xl sm:rounded-3xl"
+                            delay={index * 0.05}
                         >
+                            <div className="group relative aspect-square overflow-hidden rounded-2xl sm:rounded-3xl">
 
-                            <Image
-                                src={image}
-                                alt="Pearlvera"
-                                fill
-                                sizes="(max-width: 1023px) 50vw, 33vw"
-                                className="object-cover transition duration-500 group-hover:scale-110"
-                            />
+                                <Image
+                                    src={image}
+                                    alt="Pearlvera"
+                                    fill
+                                    sizes="(max-width: 1023px) 50vw, 33vw"
+                                    className="object-cover transition duration-500 group-hover:scale-110"
+                                />
 
-                            <div className="absolute inset-0 bg-black/0 transition duration-500 group-hover:bg-black/20" />
+                                <div className="absolute inset-0 bg-black/0 transition duration-500 group-hover:bg-black/20" />
 
-                        </div>
+                            </div>
+                        </ScrollReveal>
 
                     ))}
 

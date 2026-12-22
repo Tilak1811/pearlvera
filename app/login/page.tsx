@@ -10,6 +10,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { auth } from '@/lib/firebase';
+import SuccessCheckmark from '@/components/ui/SuccessCheckmark';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -363,9 +364,10 @@ export default function LoginPage() {
                                 <div
                                     role="status"
                                     aria-live="polite"
-                                    className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                                    className="pv-success-pop flex items-start gap-2.5 rounded-2xl border border-[#C5A880]/50 bg-[#FAF4EC] px-4 py-3 text-sm text-stone-800"
                                 >
-                                    {resetMessage}
+                                    <SuccessCheckmark size="sm" className="mt-0.5" />
+                                    <span>{resetMessage}</span>
                                 </div>
 
                             )}
@@ -389,7 +391,7 @@ export default function LoginPage() {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full rounded-full bg-stone-900 py-4 font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
+                                className="btn-squeeze w-full rounded-full bg-stone-900 py-4 font-medium text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {loading
                                     ? 'Signing In...'
@@ -418,7 +420,7 @@ export default function LoginPage() {
                             type="button"
                             onClick={handleGoogleLogin}
                             disabled={googleLoading}
-                            className="flex w-full items-center justify-center gap-3 rounded-full border border-stone-300 bg-white py-4 font-medium text-stone-800 transition hover:border-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-squeeze flex w-full items-center justify-center gap-3 rounded-full border border-stone-300 bg-white py-4 font-medium text-stone-800 hover:border-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
 
                             <span className="flex h-5 w-5 items-center justify-center text-sm font-bold">

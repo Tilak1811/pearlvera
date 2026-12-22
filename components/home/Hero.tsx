@@ -60,24 +60,24 @@ export default function Hero() {
 
                         <Link
                             href="/shop"
-                            className="inline-flex min-h-11 items-center justify-center rounded-full bg-stone-900 px-5 py-3 text-sm text-white transition hover:scale-105 hover:bg-stone-800 sm:px-8 sm:py-4 sm:text-base"
+                            className="btn-squeeze inline-flex min-h-11 items-center justify-center rounded-full bg-stone-900 px-5 py-3 text-sm text-white hover:bg-stone-800 hover:shadow-md sm:px-8 sm:py-4 sm:text-base"
                         >
                             Shop Collection
                         </Link>
 
                         <Link
                             href="/collections"
-                            className="inline-flex min-h-11 items-center justify-center rounded-full border border-stone-300 bg-white px-5 py-3 text-sm text-stone-800 transition hover:bg-stone-100 sm:px-8 sm:py-4 sm:text-base"
+                            className="btn-squeeze inline-flex min-h-11 items-center justify-center rounded-full border border-stone-300 bg-white px-5 py-3 text-sm text-stone-800 hover:bg-stone-100 sm:px-8 sm:py-4 sm:text-base"
                         >
                             Explore Collections
                         </Link>
 
                     </motion.div>
 
-                    {/* Stats */}
+                    {/* Brand Pillars */}
 
                     <motion.div
-                        className="mt-8 grid grid-cols-3 gap-3 sm:mt-14 sm:flex sm:flex-wrap sm:gap-12"
+                        className="mt-8 grid grid-cols-3 gap-3 border-t border-[#C5A880]/30 pt-6 sm:mt-14 sm:flex sm:flex-wrap sm:gap-12 sm:pt-8"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{
@@ -87,32 +87,41 @@ export default function Hero() {
                     >
 
                         <div>
-                            <p className="text-2xl font-bold text-stone-900 sm:text-3xl">
-                                5K+
+                            <p
+                                className="text-lg font-medium text-stone-900 sm:text-2xl"
+                                style={{ fontFamily: 'var(--font-playfair)' }}
+                            >
+                                Artisan Made
                             </p>
 
-                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-sm sm:tracking-widest">
-                                Happy Customers
+                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-xs sm:tracking-widest">
+                                Artisan Crafted
                             </p>
                         </div>
 
                         <div>
-                            <p className="text-2xl font-bold text-stone-900 sm:text-3xl">
-                                100%
-                            </p>
-
-                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-sm sm:tracking-widest">
+                            <p
+                                className="text-lg font-medium text-stone-900 sm:text-2xl"
+                                style={{ fontFamily: 'var(--font-playfair)' }}
+                            >
                                 Handmade
                             </p>
+
+                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-xs sm:tracking-widest">
+                                Pearl &amp; Beadwork
+                            </p>
                         </div>
 
                         <div>
-                            <p className="text-2xl font-bold text-stone-900 sm:text-3xl">
-                                4.9★
+                            <p
+                                className="text-lg font-medium text-stone-900 sm:text-2xl"
+                                style={{ fontFamily: 'var(--font-playfair)' }}
+                            >
+                                Pan-India
                             </p>
 
-                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-sm sm:tracking-widest">
-                                Customer Rating
+                            <p className="mt-1.5 text-[11px] uppercase leading-tight tracking-wider text-stone-500 sm:mt-2 sm:text-xs sm:tracking-widest">
+                                Free Shipping
                             </p>
                         </div>
 

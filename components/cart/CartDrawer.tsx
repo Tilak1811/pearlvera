@@ -365,7 +365,7 @@ export default function CartDrawer({
                                 <Link
                                     href="/checkout"
                                     onClick={onClose}
-                                    className="mb-3 flex w-full items-center justify-center rounded-full bg-stone-900 py-4 text-base font-medium text-white transition duration-300 hover:bg-black"
+                                    className="btn-squeeze mb-3 flex w-full items-center justify-center rounded-full bg-stone-900 py-4 text-base font-medium text-white hover:bg-black"
                                 >
                                     Checkout
                                 </Link>
@@ -375,7 +375,7 @@ export default function CartDrawer({
                                 <Link
                                     href="/cart"
                                     onClick={onClose}
-                                    className="flex w-full items-center justify-center rounded-full border border-stone-900 bg-white py-4 text-base font-medium text-stone-900 transition duration-300 hover:bg-stone-900 hover:text-white"
+                                    className="btn-squeeze flex w-full items-center justify-center rounded-full border border-stone-900 bg-white py-4 text-base font-medium text-stone-900 hover:bg-stone-900 hover:text-white"
                                 >
                                     View Cart
                                 </Link>

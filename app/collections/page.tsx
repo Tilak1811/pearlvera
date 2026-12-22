@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -15,6 +15,7 @@ import {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
+import ProductCardSkeleton from '@/components/ui/ProductCardSkeleton';
 import { fetchPublicProducts } from '@/lib/publicProducts';
 import type { Product } from '@/lib/types';
 
@@ -65,6 +66,7 @@ function CollectionsContent() {
 
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [activeCategory, setActiveCategory] = useState<string>(initialCategory);
     const [sortBy, setSortBy] = useState<SortOption>('newest');
 
@@ -74,20 +76,46 @@ function CollectionsContent() {
     // LOAD VISIBLE PRODUCTS
     // ==========================================
 
+    const loadProducts = useCallback(async () => {
+        try {
+            setLoading(true);
+            setLoadError(false);
+            const data = await fetchPublicProducts();
+            setProducts(data);
+        } catch (error) {
+            console.error('Failed to load collection products:', error);
+            setLoadError(true);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
-        async function loadProducts() {
+        let cancelled = false;
+
+        async function loadInitialProducts() {
             try {
-                setLoading(true);
                 const data = await fetchPublicProducts();
-                setProducts(data);
+                if (!cancelled) {
+                    setProducts(data);
+                }
             } catch (error) {
                 console.error('Failed to load collection products:', error);
+                if (!cancelled) {
+                    setLoadError(true);
+                }
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
-        loadProducts();
+        loadInitialProducts();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // ==========================================
@@ -208,7 +236,7 @@ function CollectionsContent() {
                                     <button
                                         type="button"
                                         onClick={() => handleSelectCollection('All')}
-                                        className="group inline-flex min-h-11 items-center gap-2.5 rounded-full bg-stone-900 px-6 py-3.5 text-sm font-medium tracking-wider text-white transition-all duration-300 hover:bg-stone-800 hover:shadow-lg hover:shadow-stone-900/10 sm:gap-3 sm:px-8 sm:py-4"
+                                        className="btn-squeeze group inline-flex min-h-11 items-center gap-2.5 rounded-full bg-stone-900 px-6 py-3.5 text-sm font-medium tracking-wider text-white hover:bg-stone-800 hover:shadow-lg hover:shadow-stone-900/10 sm:gap-3 sm:px-8 sm:py-4"
                                     >
                                         <span>Explore All Pieces</span>
                                         <ArrowDownRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
@@ -466,13 +494,39 @@ function CollectionsContent() {
 
                         {/* Product Grid / Loading / Empty State */}
                         {loading ? (
-                            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 lg:gap-10">
+                            <div
+                                role="status"
+                                aria-label="Loading collection products"
+                                className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 lg:gap-10"
+                            >
                                 {[1, 2, 3, 4, 5, 6].map((item) => (
-                                    <div
-                                        key={item}
-                                        className="h-[300px] animate-pulse rounded-2xl border border-stone-200/60 bg-stone-200/70 sm:h-[420px] sm:rounded-[32px] lg:h-[480px]"
-                                    />
+                                    <ProductCardSkeleton key={item} />
                                 ))}
+                            </div>
+                        ) : loadError ? (
+                            <div
+                                role="alert"
+                                className="rounded-3xl border border-stone-200/80 bg-white px-6 py-16 text-center sm:py-20"
+                            >
+                                <p className="text-xs uppercase tracking-[0.3em] text-[#A68A68]">
+                                    Unable to Load
+                                </p>
+                                <h3
+                                    className="mt-3 text-2xl font-medium text-stone-900"
+                                    style={{ fontFamily: 'var(--font-playfair)' }}
+                                >
+                                    We couldn&apos;t load our collections right now
+                                </h3>
+                                <p className="mx-auto mt-3 max-w-md text-sm text-stone-600">
+                                    Please check your connection and try again to view our handcrafted pieces.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={loadProducts}
+                                    className="btn-squeeze mt-8 inline-flex min-h-11 items-center gap-2 rounded-full bg-stone-900 px-8 py-3.5 text-sm font-medium tracking-wider text-white hover:bg-stone-800"
+                                >
+                                    Try Again
+                                </button>
                             </div>
                         ) : filteredAndSortedProducts.length === 0 ? (
                             <div className="rounded-3xl border border-stone-200/80 bg-white px-6 py-16 text-center sm:py-20">
@@ -522,7 +576,7 @@ export default function CollectionsPage() {
                 <div className="min-h-screen bg-[#FAF8F5]">
                     <Navbar />
                     <div className="mx-auto max-w-7xl px-6 py-24 lg:px-12">
-                        <div className="h-96 animate-pulse rounded-3xl bg-stone-200/60" />
+                        <div className="pv-shimmer h-96 rounded-3xl" />
                     </div>
                     <Footer />
                 </div>

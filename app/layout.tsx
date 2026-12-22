@@ -5,6 +5,7 @@ import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AuthProvider } from '@/context/AuthContext';
+import MotionProvider from '@/components/ui/MotionProvider';
 import { SITE_URL } from '@/lib/constants';
 
 const inter = Inter({
@@ -140,13 +141,15 @@ export default function RootLayout({
         />
       </head>
       <body className={`${inter.variable} ${playfair.variable}`}>
-        <WishlistProvider>
-          <CartProvider>
-            <AuthProvider>
-              {children}
-            </AuthProvider>
-          </CartProvider>
-        </WishlistProvider>
+        <MotionProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <AuthProvider>
+                {children}
+              </AuthProvider>
+            </CartProvider>
+          </WishlistProvider>
+        </MotionProvider>
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         )}

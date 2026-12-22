@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Heart, ShoppingBag } from 'lucide-react';
 
 import type { Product } from '@/lib/types';
 
 import { useCart } from '@/hooks/useCart';
 import { useWishlist } from '@/hooks/useWishlist';
 import { trackViewItem } from '@/lib/analytics';
+import { flyToCart } from '@/lib/flyToCart';
 
 import ProductAccordion from './ProductAccordion';
 
@@ -18,7 +21,8 @@ export default function ProductInfo({
     product,
 }: Props) {
 
-    const { addToCart } = useCart();
+    const router = useRouter();
+    const { addToCart, setItemQuantity } = useCart();
 
     const {
         toggleWishlist,
@@ -27,6 +31,8 @@ export default function ProductInfo({
 
     const isFavorite =
         isWishlisted(product.id);
+
+    const [heartPulse, setHeartPulse] = useState(false);
 
     // Products created before stock was added
     // are treated as having 0 stock.
@@ -120,6 +126,37 @@ export default function ProductInfo({
         for (let i = 0; i < effectiveQuantity; i++) {
             addToCart(product);
         }
+
+        const mainImageEl = document.querySelector<HTMLElement>(
+            '[data-product-main-image="true"]'
+        );
+        flyToCart({
+            sourceElement: mainImageEl,
+            imageUrl: product.image || product.images?.[0] || null,
+        });
+    }
+
+
+    function handleBuyNow() {
+
+        if (isOutOfStock) {
+            return;
+        }
+
+        setItemQuantity(product, effectiveQuantity);
+
+        router.push('/checkout');
+    }
+
+
+    function handleToggleWishlist() {
+        const willBeFavorite = !isFavorite;
+        toggleWishlist(product);
+
+        if (willBeFavorite) {
+            setHeartPulse(false);
+            window.requestAnimationFrame(() => setHeartPulse(true));
+        }
     }
 
 
@@ -184,7 +221,7 @@ export default function ProductInfo({
             {/* Price */}
 
             <p className="mt-5 text-3xl font-bold text-stone-900 opacity-100 sm:mt-8 sm:text-4xl lg:text-5xl">
-                ₹ {product.price.toLocaleString()}
+                ₹ {product.price.toLocaleString('en-IN')}
             </p>
 
 
@@ -225,13 +262,6 @@ export default function ProductInfo({
                 )}
 
             </div>
-
-
-            {/* Description */}
-
-            <p className="mt-8 text-lg leading-8 text-stone-600">
-                {product.description}
-            </p>
 
 
             {/* Quantity */}
@@ -289,34 +319,53 @@ export default function ProductInfo({
 
             {/* Buttons */}
 
-            <div ref={inlineCtaRef} className="mt-10 flex flex-col gap-4">
+            <div ref={inlineCtaRef} className="mt-10 flex flex-col gap-3.5">
+
+                <div className="flex flex-col gap-3 sm:flex-row">
+                    <button
+                        type="button"
+                        onClick={handleAddToCart}
+                        disabled={isOutOfStock}
+                        className="btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-stone-900 px-6 py-4 text-base font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-300"
+                    >
+                        <ShoppingBag size={18} />
+                        {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                    </button>
+
+                    {!isOutOfStock && (
+                        <button
+                            type="button"
+                            onClick={handleBuyNow}
+                            className="btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-[#C5A880] px-6 py-4 text-base font-semibold text-stone-950 shadow-sm hover:bg-[#B8976B]"
+                        >
+                            Buy Now
+                        </button>
+                    )}
+                </div>
+
 
                 <button
                     type="button"
-                    onClick={
-                        handleAddToCart
-                    }
-                    disabled={
-                        isOutOfStock
-                    }
-                    className="rounded-full bg-stone-900 py-4 text-lg font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-300"
+                    onClick={handleToggleWishlist}
+                    aria-pressed={isFavorite}
+                    className={`btn-squeeze inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border-2 py-3.5 text-base font-semibold transition-colors ${
+                        isFavorite
+                            ? 'border-[#C5A880] bg-[#FAF4EC] text-stone-900 hover:bg-[#F3E9DB]'
+                            : 'border-stone-900 bg-white text-stone-900 hover:bg-stone-900 hover:text-white'
+                    }`}
                 >
-                    {isOutOfStock
-                        ? 'Out of Stock'
-                        : 'Add to Cart'}
-                </button>
-
-
-                <button
-                    type="button"
-                    onClick={() =>
-                        toggleWishlist(product)
-                    }
-                    className="rounded-full border-2 border-stone-900 bg-white py-4 text-lg font-semibold text-stone-900 transition hover:bg-stone-900 hover:text-white"
-                >
+                    <Heart
+                        size={19}
+                        onAnimationEnd={() => setHeartPulse(false)}
+                        className={`transition-colors duration-200 ${
+                            isFavorite
+                                ? 'fill-[#B68D61] text-[#B68D61]'
+                                : 'text-current'
+                        } ${heartPulse ? 'pv-heart-pop' : ''}`}
+                    />
                     {isFavorite
-                        ? '♥ Remove Wishlist'
-                        : '♡ Add to Wishlist'}
+                        ? 'Saved in Wishlist'
+                        : 'Add to Wishlist'}
                 </button>
 
             </div>
@@ -367,32 +416,46 @@ export default function ProductInfo({
             </div>
 
 
-            <ProductAccordion />
+            <ProductAccordion description={product.description} />
 
-            {/* Mobile Sticky Add to Cart Bar */}
+            {/* Mobile Sticky Purchase Bar */}
             {!isOutOfStock && showStickyBar && !footerVisible && (
                 <div
-                    className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 px-4 pt-3 backdrop-blur-md shadow-[0_-8px_30px_rgba(0,0,0,0.06)] md:hidden"
+                    className="pv-sticky-enter fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DACB] bg-[#FAF8F5]/95 px-3.5 pt-3 shadow-[0_-10px_30px_rgba(28,25,23,0.08)] backdrop-blur-md md:hidden"
                     style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
                 >
-                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5">
                         <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-stone-900">
-                                {product.name}
+                            <p className="truncate text-[11px] uppercase tracking-[0.14em] text-stone-500">
+                                Price
                             </p>
-                            <p className="text-base font-bold text-stone-900">
-                                ₹ {product.price.toLocaleString()}
+                            <p className="whitespace-nowrap text-base font-bold text-stone-950">
+                                ₹ {product.price.toLocaleString('en-IN')}
                             </p>
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={handleAddToCart}
-                            disabled={isOutOfStock}
-                            className="min-h-11 shrink-0 rounded-full bg-stone-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-300"
-                        >
-                            {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
-                        </button>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={handleAddToCart}
+                                disabled={isOutOfStock}
+                                aria-label={`Add ${product.name} to cart`}
+                                className="btn-squeeze inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-stone-900 bg-white px-3.5 py-2.5 text-xs font-semibold text-stone-900 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <ShoppingBag size={14} />
+                                <span>Add</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleBuyNow}
+                                disabled={isOutOfStock}
+                                aria-label={`Buy ${product.name} now`}
+                                className="btn-squeeze inline-flex min-h-11 items-center justify-center rounded-full bg-[#C5A880] px-4 py-2.5 text-xs font-semibold text-stone-950 shadow-sm hover:bg-[#B8976B] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                Buy Now
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 
 import ProductCard from '@/components/product/ProductCard';
+import ProductCardSkeleton from '@/components/ui/ProductCardSkeleton';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 import { fetchPublicProducts } from '@/lib/publicProducts';
 
@@ -16,11 +18,15 @@ export default function BestSellers() {
     const [loading, setLoading] =
         useState(true);
 
+    const [loadError, setLoadError] =
+        useState(false);
+
     useEffect(() => {
 
         async function loadProducts() {
 
             try {
+                setLoadError(false);
 
                 const data = await fetchPublicProducts();
 
@@ -32,6 +38,8 @@ export default function BestSellers() {
                     'Failed to load best sellers:',
                     error
                 );
+
+                setLoadError(true);
 
             } finally {
 
@@ -78,14 +86,20 @@ export default function BestSellers() {
 
                 {loading ? (
 
-                    <div className="py-16 text-center">
+                    <div
+                        role="status"
+                        aria-label="Loading best sellers"
+                        className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-8"
+                    >
+                        {[1, 2, 3, 4].map((idx) => (
+                            <ProductCardSkeleton key={idx} />
+                        ))}
+                    </div>
 
-                        <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-stone-200 border-t-stone-900" />
+                ) : loadError ? (
 
-                        <p className="mt-4 text-sm text-stone-500">
-                            Loading our favourites...
-                        </p>
-
+                    <div className="rounded-3xl border border-stone-200 bg-white py-14 text-center text-sm text-stone-600">
+                        Unable to load our favourites right now. Please refresh to try again.
                     </div>
 
                 ) : products.length === 0 ? (
@@ -98,12 +112,15 @@ export default function BestSellers() {
 
                     <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-8">
 
-                        {products.map((product) => (
+                        {products.map((product, index) => (
 
-                            <ProductCard
+                            <ScrollReveal
                                 key={product.id}
-                                product={product}
-                            />
+                                delay={index * 0.06}
+                                className="h-full"
+                            >
+                                <ProductCard product={product} />
+                            </ScrollReveal>
 
                         ))}
 

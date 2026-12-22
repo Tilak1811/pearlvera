@@ -409,7 +409,7 @@ export default function SignupPage() {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full rounded-full bg-stone-900 py-4 font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
+                                className="btn-squeeze w-full rounded-full bg-stone-900 py-4 font-medium text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {loading
                                     ? 'Creating Account...'
@@ -438,7 +438,7 @@ export default function SignupPage() {
                             type="button"
                             onClick={handleGoogleSignup}
                             disabled={googleLoading}
-                            className="flex w-full items-center justify-center gap-3 rounded-full border border-stone-300 bg-white py-4 font-medium text-stone-800 transition hover:border-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-squeeze flex w-full items-center justify-center gap-3 rounded-full border border-stone-300 bg-white py-4 font-medium text-stone-800 hover:border-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
 
                             <span className="flex h-5 w-5 items-center justify-center text-sm font-bold">

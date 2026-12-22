@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 
 import ProductCard from '@/components/product/ProductCard';
+import ProductCardSkeleton from '@/components/ui/ProductCardSkeleton';
+import ScrollReveal from '@/components/ui/ScrollReveal';
 
 import { fetchPublicProducts } from '@/lib/publicProducts';
 
@@ -130,10 +132,14 @@ export default function RelatedProducts({
                         Related Products
                     </h2>
 
-                    <div className="mt-10">
-
-                        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-stone-200 border-t-stone-900" />
-
+                    <div
+                        role="status"
+                        aria-label="Loading related products"
+                        className="mt-8 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-6 lg:grid-cols-4 lg:gap-8"
+                    >
+                        {[1, 2, 3, 4].map((idx) => (
+                            <ProductCardSkeleton key={idx} />
+                        ))}
                     </div>
 
                 </div>
@@ -190,12 +196,15 @@ export default function RelatedProducts({
             <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-6 lg:grid-cols-4 lg:gap-8">
 
                 {related.map(
-                    (product) => (
+                    (product, index) => (
 
-                        <ProductCard
+                        <ScrollReveal
                             key={product.id}
-                            product={product}
-                        />
+                            delay={index * 0.06}
+                            className="h-full"
+                        >
+                            <ProductCard product={product} />
+                        </ScrollReveal>
 
                     )
                 )}

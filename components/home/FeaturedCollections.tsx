@@ -54,12 +54,13 @@ export default function FeaturedCollections() {
 
                         <motion.div
                             key={collection.title}
-                            initial={{ opacity: 0, y: 70 }}
+                            initial={{ opacity: 0, y: 22 }}
                             whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
+                            viewport={{ once: true, amount: 'some' }}
                             transition={{
-                                duration: 0.7,
-                                delay: index * 0.15,
+                                duration: 0.52,
+                                delay: index * 0.08,
+                                ease: [0.22, 1, 0.36, 1],
                             }}
                         >
 
