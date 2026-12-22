@@ -3,14 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { sendPasswordResetEmail } from 'firebase/auth';
 import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useAuth } from '@/context/AuthContext';
-import { auth } from '@/lib/firebase';
-import SuccessCheckmark from '@/components/ui/SuccessCheckmark';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -26,11 +23,8 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] =
         useState(false);
-    const [resetLoading, setResetLoading] =
-        useState(false);
 
     const [error, setError] = useState('');
-    const [resetMessage, setResetMessage] = useState('');
 
     async function handleLogin(
         event: React.FormEvent<HTMLFormElement>
@@ -38,7 +32,6 @@ export default function LoginPage() {
         event.preventDefault();
 
         setError('');
-        setResetMessage('');
         setLoading(true);
 
         try {
@@ -97,55 +90,9 @@ export default function LoginPage() {
         }
     }
 
-    async function handleForgotPassword() {
-        setError('');
-        setResetMessage('');
-
-        const trimmedEmail = email.trim();
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-            setError(
-                'Please enter a valid email address first to reset your password.'
-            );
-            return;
-        }
-
-        setResetLoading(true);
-
-        try {
-            await sendPasswordResetEmail(auth, trimmedEmail);
-            setResetMessage(
-                'If an account exists for that email, a password reset link has been sent.'
-            );
-        } catch (error: unknown) {
-            const authCode =
-                typeof error === 'object' &&
-                error !== null &&
-                'code' in error
-                    ? String((error as { code?: unknown }).code ?? '')
-                    : '';
-
-            switch (authCode) {
-                case 'auth/invalid-email':
-                    setError('Please enter a valid email address.');
-                    break;
-                case 'auth/too-many-requests':
-                    setError('Too many attempts. Please try again later.');
-                    break;
-                default:
-                    setError(
-                        'Unable to send password reset email. Please try again.'
-                    );
-            }
-        } finally {
-            setResetLoading(false);
-        }
-    }
-
     async function handleGoogleLogin() {
 
         setError('');
-        setResetMessage('');
         setGoogleLoading(true);
 
         try {
@@ -292,16 +239,12 @@ export default function LoginPage() {
                                         Password
                                     </label>
 
-                                    <button
-                                        type="button"
-                                        onClick={handleForgotPassword}
-                                        disabled={resetLoading}
-                                        className="inline-flex min-h-11 items-center px-2 -mr-2 text-xs text-stone-500 transition hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-60"
+                                    <Link
+                                        href="/forgot-password"
+                                        className="inline-flex min-h-11 items-center px-2 -mr-2 text-xs text-stone-500 transition hover:text-stone-900"
                                     >
-                                        {resetLoading
-                                            ? 'Sending reset link...'
-                                            : 'Forgot password?'}
-                                    </button>
+                                        Forgot password?
+                                    </Link>
 
                                 </div>
 
@@ -356,21 +299,6 @@ export default function LoginPage() {
                                 </div>
 
                             </div>
-
-                            {/* Success */}
-
-                            {resetMessage && (
-
-                                <div
-                                    role="status"
-                                    aria-live="polite"
-                                    className="pv-success-pop flex items-start gap-2.5 rounded-2xl border border-[#C5A880]/50 bg-[#FAF4EC] px-4 py-3 text-sm text-stone-800"
-                                >
-                                    <SuccessCheckmark size="sm" className="mt-0.5" />
-                                    <span>{resetMessage}</span>
-                                </div>
-
-                            )}
 
                             {/* Error */}
 
