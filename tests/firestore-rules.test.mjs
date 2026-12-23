@@ -633,7 +633,7 @@ describe('Pearlvera Firestore Security Rules (Emulator Suite)', () => {
     });
 
     test('22. Former hardcoded UID without admin claim is denied; custom claim works for any UID', async () => {
-        const formerFallbackUid = 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+        const formerFallbackUid = 'legacy_uid_without_claim';
         const dbFormerNoClaim = testEnv.authenticatedContext(formerFallbackUid).firestore();
         const dbFormerWithClaim = testEnv
             .authenticatedContext(formerFallbackUid, { admin: true })
