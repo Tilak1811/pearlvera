@@ -631,4 +631,40 @@ describe('Pearlvera Firestore Security Rules (Emulator Suite)', () => {
         );
         await assertFails(getDoc(doc(dbA, 'products', 'nonexistent-product')));
     });
+
+    test('22. Former hardcoded UID without admin claim is denied; custom claim works for any UID', async () => {
+        const formerFallbackUid = 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2';
+        const dbFormerNoClaim = testEnv.authenticatedContext(formerFallbackUid).firestore();
+        const dbFormerWithClaim = testEnv
+            .authenticatedContext(formerFallbackUid, { admin: true })
+            .firestore();
+        const dbAltAdmin = testEnv
+            .authenticatedContext('different_admin_uid', { admin: true })
+            .firestore();
+
+        // Without { admin: true }, former UID has zero admin privileges
+        await assertFails(getDoc(doc(dbFormerNoClaim, 'products', 'hidden-draft')));
+        await assertFails(getDocs(collection(dbFormerNoClaim, 'products')));
+        await assertFails(
+            setDoc(doc(dbFormerNoClaim, 'products', 'unauthorized-prod'), {
+                name: 'Unauthorized',
+                price: 1,
+                stock: 1,
+                visible: true,
+            })
+        );
+        await assertFails(
+            updateDoc(doc(dbFormerNoClaim, 'products', 'pearl-bloom'), { price: 1 })
+        );
+        await assertFails(deleteDoc(doc(dbFormerNoClaim, 'products', 'pearl-bloom')));
+        await assertFails(getDoc(doc(dbFormerNoClaim, 'users', 'custA')));
+        await assertFails(getDoc(doc(dbFormerNoClaim, 'orders', 'orderA_processing')));
+
+        // With { admin: true }, both original UID and any alternate admin UID are allowed
+        await assertSucceeds(getDoc(doc(dbFormerWithClaim, 'products', 'hidden-draft')));
+        await assertSucceeds(getDoc(doc(dbAltAdmin, 'products', 'hidden-draft')));
+        await assertSucceeds(getDocs(collection(dbAltAdmin, 'products')));
+        await assertSucceeds(getDoc(doc(dbAltAdmin, 'users', 'custA')));
+        await assertSucceeds(getDoc(doc(dbAltAdmin, 'orders', 'orderA_processing')));
+    });
 });
