@@ -4,11 +4,17 @@ import assert from 'node:assert/strict';
 import {
     PASSWORD_RESET_COOLDOWN_SECONDS,
     PASSWORD_RESET_SUCCESS_MESSAGE,
+    RESET_PASSWORD_MIN_LENGTH,
     buildPasswordResetActionCodeSettings,
     extractAuthErrorCode,
+    extractResetCodeParams,
     getPasswordResetErrorMessage,
     getRemainingCooldownSeconds,
+    getResetCodeErrorMessage,
+    isTerminalResetCodeError,
+    isValidPasswordResetRequest,
     isValidResetEmail,
+    validateNewPassword,
 } from '../lib/passwordReset.ts';
 
 describe('Forgot Password helpers (lib/passwordReset.ts)', () => {
@@ -89,5 +95,61 @@ describe('Forgot Password helpers (lib/passwordReset.ts)', () => {
         assert.equal(extractAuthErrorCode(new Error('boom')), '');
         assert.equal(extractAuthErrorCode(null), '');
         assert.equal(extractAuthErrorCode('auth/invalid-email'), '');
+    });
+
+    it('extracts and validates reset-password query parameters', () => {
+        const makeParams = (map) => ({ get: (key) => (key in map ? map[key] : null) });
+
+        assert.deepEqual(
+            extractResetCodeParams(makeParams({ mode: 'resetPassword', oobCode: ' abc123 ' })),
+            { mode: 'resetPassword', oobCode: 'abc123' }
+        );
+        assert.deepEqual(
+            extractResetCodeParams(makeParams({ mode: '  ', oobCode: '   ' })),
+            { mode: null, oobCode: null }
+        );
+
+        assert.equal(isValidPasswordResetRequest('resetPassword', 'abc123'), true);
+        assert.equal(isValidPasswordResetRequest(null, 'abc123'), true);
+        assert.equal(isValidPasswordResetRequest('verifyEmail', 'abc123'), false);
+        assert.equal(isValidPasswordResetRequest('resetPassword', null), false);
+        assert.equal(isValidPasswordResetRequest('resetPassword', '   '), false);
+    });
+
+    it('validates new password length and confirmation match', () => {
+        assert.equal(RESET_PASSWORD_MIN_LENGTH, 6);
+        assert.equal(validateNewPassword('12345', '12345'), 'Password must contain at least 6 characters.');
+        assert.equal(validateNewPassword('secret1', 'secret2'), 'Passwords do not match.');
+        assert.equal(validateNewPassword('secret1', 'secret1'), null);
+    });
+
+    it('maps reset-code Firebase errors and identifies terminal code failures', () => {
+        assert.equal(
+            getResetCodeErrorMessage('auth/expired-action-code'),
+            'This password reset link has expired. Please request a new one.'
+        );
+        assert.equal(
+            getResetCodeErrorMessage('auth/invalid-action-code'),
+            'This password reset link is invalid or has already been used. Please request a new one.'
+        );
+        assert.equal(
+            getResetCodeErrorMessage('auth/weak-password'),
+            'Please choose a stronger password.'
+        );
+        assert.equal(
+            getResetCodeErrorMessage('auth/network-request-failed'),
+            'Network error. Please check your connection and try again.'
+        );
+        assert.equal(
+            getResetCodeErrorMessage('auth/unknown'),
+            'Unable to reset your password. Please request a new reset link and try again.'
+        );
+
+        assert.equal(isTerminalResetCodeError('auth/expired-action-code'), true);
+        assert.equal(isTerminalResetCodeError('auth/invalid-action-code'), true);
+        assert.equal(isTerminalResetCodeError('auth/user-disabled'), true);
+        assert.equal(isTerminalResetCodeError('auth/user-not-found'), true);
+        assert.equal(isTerminalResetCodeError('auth/weak-password'), false);
+        assert.equal(isTerminalResetCodeError('auth/network-request-failed'), false);
     });
 });
