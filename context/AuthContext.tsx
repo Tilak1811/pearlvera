@@ -21,6 +21,7 @@ import {
 
 import { auth } from '@/lib/firebase';
 import { ensureUserProfile } from '@/lib/userProfile';
+import { applyUserInstanceUpdate } from '@/lib/authUserState';
 
 type AuthContextType = {
     user: User | null;
@@ -58,6 +59,7 @@ export function AuthProvider({
 }) {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [, setAuthRevision] = useState(0);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(
@@ -159,8 +161,10 @@ export function AuthProvider({
             displayName: name.trim(),
         });
 
-        setUser({
-            ...auth.currentUser,
+        applyUserInstanceUpdate({
+            currentUser: auth.currentUser,
+            setUser,
+            bumpRevision: setAuthRevision,
         });
     }
 

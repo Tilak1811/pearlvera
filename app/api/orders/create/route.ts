@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAuthenticatedUser } from '@/lib/serverAuth';
 import { fulfillOrder } from '@/lib/orderFulfillment';
 
 const razorpayKeyId = process.env.RAZORPAY_KEY_ID;
@@ -22,34 +23,18 @@ export async function POST(request: NextRequest) {
         // AUTHENTICATION
         // ==========================================
 
-        const authorization = request.headers.get('authorization');
+        const authResult = await requireAuthenticatedUser(
+            request.headers.get('authorization')
+        );
 
-        if (!authorization || !authorization.startsWith('Bearer ')) {
+        if (!authResult.ok) {
             return NextResponse.json(
-                {
-                    error: 'Authentication required.',
-                },
-                { status: 401 }
+                { error: authResult.error },
+                { status: authResult.status }
             );
         }
 
-        const idToken = authorization.substring(7);
-        let decodedToken;
-
-        try {
-            decodedToken = await adminAuth.verifyIdToken(idToken);
-        } catch (error) {
-            console.error('Firebase token verification failed:', error);
-
-            return NextResponse.json(
-                {
-                    error: 'Invalid authentication token.',
-                },
-                { status: 401 }
-            );
-        }
-
-        const userId = decodedToken.uid;
+        const userId = authResult.uid;
 
         // ==========================================
         // REQUEST DATA

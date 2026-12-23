@@ -13,13 +13,8 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Preferred authorization uses Firebase Auth custom claim `{ admin: true }` (`hasAdminClaim()`).
-      // Transitional UID fallback preserves existing production admin access ONLY until `{ admin: true }`
-      // custom claims are provisioned and verified on both `pearlvera-staging` and `pearlvera-store-d8d67`.
-      return isAuthenticated() && (
-        hasAdminClaim() ||
-        request.auth.uid == 'Gv0dgh6nH9gsyiDdZDTuXilUzPm2'
-      );
+      // Authorization relies exclusively on Firebase Auth custom claim `{ admin: true }`.
+      return isAuthenticated() && hasAdminClaim();
     }
 
     function isOwner(userId) {
