@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdminRequest } from '@/lib/adminAuth';
 import { FieldValue } from 'firebase-admin/firestore';
-
-const ADMIN_UID = process.env.ADMIN_UID;
 
 type OrderItem = {
     productId?: unknown;
@@ -14,70 +13,18 @@ export async function POST(
 ) {
     try {
         // ==========================================
-        // AUTHENTICATION
+        // AUTHENTICATION & ADMIN AUTHORIZATION
         // ==========================================
 
-        const authorization =
-            request.headers.get('authorization');
+        const authResult = await requireAdminRequest(
+            request.headers.get('authorization'),
+            { forbiddenError: 'Admin authorization required.' }
+        );
 
-        if (
-            !authorization ||
-            !authorization.startsWith('Bearer ')
-        ) {
+        if (!authResult.ok) {
             return NextResponse.json(
-                {
-                    error:
-                        'Authentication required.',
-                },
-                { status: 401 }
-            );
-        }
-
-        const idToken =
-            authorization.substring(7);
-
-        let decodedToken;
-
-        try {
-            decodedToken =
-                await adminAuth.verifyIdToken(
-                    idToken
-                );
-        } catch (error) {
-            console.error(
-                'Firebase token verification failed:',
-                error
-            );
-
-            return NextResponse.json(
-                {
-                    error:
-                        'Invalid authentication token.',
-                },
-                { status: 401 }
-            );
-        }
-
-        // ==========================================
-        // ADMIN AUTHORIZATION
-        // ==========================================
-
-        if (!ADMIN_UID) {
-            return NextResponse.json(
-                { error: 'Server admin configuration is missing.' },
-                { status: 500 }
-            );
-        }
-
-        if (
-            decodedToken.uid !== ADMIN_UID
-        ) {
-            return NextResponse.json(
-                {
-                    error:
-                        'Admin authorization required.',
-                },
-                { status: 403 }
+                { error: authResult.error },
+                { status: authResult.status }
             );
         }
 

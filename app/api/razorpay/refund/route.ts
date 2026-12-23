@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { adminDb, adminAuth } from '@/lib/firebaseAdmin';
+import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdminRequest } from '@/lib/adminAuth';
 
 const razorpayKeyId = process.env.RAZORPAY_KEY_ID;
 const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -16,86 +17,26 @@ const razorpay = new Razorpay({
     key_secret: razorpayKeySecret,
 });
 
-const ADMIN_UID = process.env.ADMIN_UID;
-
 export async function POST(
     request: NextRequest
 ) {
     try {
         // ==========================================
-        // VERIFY FIREBASE LOGIN
+        // VERIFY FIREBASE LOGIN & ADMIN CLAIM
         // ==========================================
 
-        const authorization =
-            request.headers.get(
-                'authorization'
-            );
+        const authResult = await requireAdminRequest(
+            request.headers.get('authorization'),
+            {
+                forbiddenError:
+                    'Only the Pearlvera admin can process refunds.',
+            }
+        );
 
-        if (
-            !authorization ||
-            !authorization.startsWith('Bearer ')
-        ) {
+        if (!authResult.ok) {
             return NextResponse.json(
-                {
-                    error:
-                        'Authentication required.',
-                },
-                {
-                    status: 401,
-                }
-            );
-        }
-
-        const idToken =
-            authorization.substring(7);
-
-        let decodedToken;
-
-        try {
-            decodedToken =
-                await adminAuth.verifyIdToken(
-                    idToken
-                );
-        } catch (error) {
-            console.error(
-                'Firebase token verification failed:',
-                error
-            );
-
-            return NextResponse.json(
-                {
-                    error:
-                        'Invalid authentication token.',
-                },
-                {
-                    status: 401,
-                }
-            );
-        }
-
-        // ==========================================
-        // VERIFY ADMIN
-        // ==========================================
-
-        if (!ADMIN_UID) {
-            return NextResponse.json(
-                { error: 'Server admin configuration is missing.' },
-                { status: 500 }
-            );
-        }
-
-        if (
-            decodedToken.uid !==
-            ADMIN_UID
-        ) {
-            return NextResponse.json(
-                {
-                    error:
-                        'Only the Pearlvera admin can process refunds.',
-                },
-                {
-                    status: 403,
-                }
+                { error: authResult.error },
+                { status: authResult.status }
             );
         }
 
