@@ -154,10 +154,10 @@ export default function ProductAccordion({
                     </div>
                     <div>
                         <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-900">
-                            Returns &amp; Exchanges
+                            Returns &amp; Refunds
                         </h3>
                         <p className="mt-1.5">
-                            Returns and exchanges are accepted within 7 days for unused products in their original packaging.
+                            Eligible unused items in their original packaging can be returned within 7 days of delivery. We do not offer direct exchanges — if you wish to exchange a product, please return the original item for a refund and place a new order.
                         </p>
                     </div>
                 </div>

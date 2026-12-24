@@ -2,7 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Heart, Loader2, ShoppingBag } from 'lucide-react';
+import {
+    Check,
+    Heart,
+    Loader2,
+    Package,
+    RotateCcw,
+    ShieldCheck,
+    ShoppingBag,
+    Star,
+    Truck,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 
 import type { Product } from '@/lib/types';
@@ -213,23 +223,26 @@ export default function ProductInfo({
     }
 
 
+    const ratingValue = Math.max(0, Math.min(5, Number(product.rating) || 0));
+    const reviewCount = Math.max(0, Number(product.reviews) || 0);
+    const hasReviews = reviewCount > 0 && ratingValue > 0;
+    const filledStars = Math.round(ratingValue);
+
     return (
 
-        <div className="flex min-w-0 flex-col pt-2 text-stone-900 sm:pt-6">
+        <div className="flex min-w-0 flex-col text-stone-900 sm:pt-2">
 
-            {/* Category */}
+            {/* Category Eyebrow */}
 
-            <span className="inline-flex w-fit rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-white sm:px-5 sm:py-2">
-
+            <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-[#8E6F4E] sm:text-xs">
                 {product.category}
-
-            </span>
+            </p>
 
 
             {/* Title */}
 
             <h1
-                className="mt-4 text-3xl font-semibold text-stone-900 opacity-100 sm:mt-6 sm:text-4xl lg:text-6xl"
+                className="mt-2.5 text-3xl font-medium tracking-tight text-stone-950 opacity-100 sm:mt-3.5 sm:text-4xl lg:text-5xl lg:leading-[1.12]"
                 style={{
                     fontFamily:
                         'var(--font-playfair)',
@@ -241,36 +254,72 @@ export default function ProductInfo({
 
             {/* Rating */}
 
-            <div className="mt-4 flex items-center gap-3 sm:mt-5">
+            <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5">
+                {hasReviews ? (
+                    <>
+                        <div
+                            className="flex items-center gap-0.5"
+                            aria-label={`Rated ${ratingValue.toFixed(1)} out of 5 stars`}
+                        >
+                            {[1, 2, 3, 4, 5].map((starIndex) => {
+                                const isFilled = starIndex <= filledStars;
+                                return (
+                                    <Star
+                                        key={starIndex}
+                                        size={15}
+                                        aria-hidden="true"
+                                        className={
+                                            isFilled
+                                                ? 'fill-[#C5A880] text-[#C5A880]'
+                                                : 'fill-transparent text-stone-300'
+                                        }
+                                    />
+                                );
+                            })}
+                        </div>
 
-                <div className="text-lg text-yellow-500">
-                    ★★★★★
-                </div>
+                        <span className="text-sm font-medium text-stone-800">
+                            {ratingValue.toFixed(1)}
+                        </span>
 
-                <span className="font-medium text-stone-700">
-                    {product.rating} (
-                    {product.reviews} Reviews)
-                </span>
-
+                        <span className="text-xs text-stone-500 sm:text-sm">
+                            ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
+                        </span>
+                    </>
+                ) : (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.2em] text-stone-500">
+                        <Star size={14} aria-hidden="true" className="text-[#C5A880]" />
+                        New arrival
+                    </span>
+                )}
             </div>
 
 
             {/* Price */}
 
-            <p className="mt-5 text-3xl font-bold text-stone-900 opacity-100 sm:mt-8 sm:text-4xl lg:text-5xl">
+            <p className="mt-4 text-3xl font-semibold tabular-nums tracking-tight text-stone-950 opacity-100 sm:mt-6 sm:text-4xl">
                 ₹ {product.price.toLocaleString('en-IN')}
             </p>
 
 
+            {/* Short Description Excerpt */}
+
+            {product.description?.trim() && (
+                <p className="mt-3 line-clamp-3 max-w-xl text-sm leading-6 text-stone-600 sm:mt-4 sm:text-[15px] sm:leading-7">
+                    {product.description.trim()}
+                </p>
+            )}
+
+
             {/* Stock Status */}
 
-            <div className="mt-5">
+            <div className="mt-4 sm:mt-5">
 
                 {isOutOfStock ? (
 
-                    <div className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-semibold text-red-700">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-red-200/80 bg-red-50/90 px-3.5 py-1.5 text-xs font-medium text-red-700 sm:text-sm">
 
-                        <span className="h-2 w-2 rounded-full bg-red-600" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
 
                         Out of Stock
 
@@ -278,19 +327,19 @@ export default function ProductInfo({
 
                 ) : stock <= 5 ? (
 
-                    <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#C5A880]/60 bg-[#FBF6F0] px-3.5 py-1.5 text-xs font-medium text-[#8E6F4E] sm:text-sm">
 
-                        <span className="h-2 w-2 rounded-full bg-amber-500" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#C5A880]" />
 
-                        Only {stock} left
+                        Only {stock} {stock === 1 ? 'piece' : 'pieces'} left
 
                     </div>
 
                 ) : (
 
-                    <div className="inline-flex items-center gap-2 rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-stone-200/90 bg-[#FCFBF9] px-3.5 py-1.5 text-xs font-medium text-stone-700 sm:text-sm">
 
-                        <span className="h-2 w-2 rounded-full bg-green-600" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
 
                         In Stock
 
@@ -305,13 +354,13 @@ export default function ProductInfo({
 
             {!isOutOfStock && (
 
-                <div className="mt-10">
+                <div className="mt-6 sm:mt-7">
 
-                    <p className="mb-3 font-semibold text-stone-800">
+                    <p className="mb-2.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600">
                         Quantity
                     </p>
 
-                    <div className="flex w-fit items-center rounded-full border-2 border-stone-300 bg-white shadow-sm">
+                    <div className="flex w-fit items-center rounded-full border border-stone-300/90 bg-[#FCFBF9] shadow-xs">
 
                         <button
                             type="button"
@@ -322,13 +371,13 @@ export default function ProductInfo({
                                 effectiveQuantity <= 1
                             }
                             aria-label="Decrease quantity"
-                            className="min-h-11 min-w-11 px-6 py-3 text-2xl font-bold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="min-h-11 min-w-11 px-5 py-2 text-xl font-medium text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             −
                         </button>
 
 
-                        <span className="min-w-[60px] text-center text-xl font-bold text-stone-900">
+                        <span className="min-w-[48px] text-center text-base font-semibold tabular-nums text-stone-900">
                             {effectiveQuantity}
                         </span>
 
@@ -342,7 +391,7 @@ export default function ProductInfo({
                                 effectiveQuantity >= stock
                             }
                             aria-label="Increase quantity"
-                            className="min-h-11 min-w-11 px-6 py-3 text-2xl font-bold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="min-h-11 min-w-11 px-5 py-2 text-xl font-medium text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             +
                         </button>
@@ -356,7 +405,7 @@ export default function ProductInfo({
 
             {/* Buttons */}
 
-            <div ref={inlineCtaRef} className="mt-10 flex flex-col gap-3.5">
+            <div ref={inlineCtaRef} className="mt-6 flex flex-col gap-3 sm:mt-8">
 
                 <div className="flex flex-col gap-3 sm:flex-row">
                     <button
@@ -365,7 +414,7 @@ export default function ProductInfo({
                         disabled={isOutOfStock || addState !== 'idle'}
                         aria-busy={addState === 'adding'}
                         aria-live="polite"
-                        className={`btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border px-6 py-4 text-base font-semibold transition-colors ${
+                        className={`btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border px-6 py-3.5 text-sm font-semibold tracking-[0.04em] transition-colors sm:py-4 sm:text-base ${
                             isOutOfStock
                                 ? 'cursor-not-allowed border-stone-300 bg-stone-300 text-stone-500'
                                 : addState === 'added'
@@ -410,7 +459,7 @@ export default function ProductInfo({
                         <button
                             type="button"
                             onClick={handleBuyNow}
-                            className="btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-[#C5A880] px-6 py-4 text-base font-semibold text-stone-950 shadow-sm hover:bg-[#B8976B]"
+                            className="btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-[#C5A880] px-6 py-3.5 text-sm font-semibold tracking-[0.04em] text-stone-950 shadow-sm hover:bg-[#B8976B] sm:py-4 sm:text-base"
                         >
                             Buy Now
                         </button>
@@ -422,14 +471,14 @@ export default function ProductInfo({
                     type="button"
                     onClick={handleToggleWishlist}
                     aria-pressed={isFavorite}
-                    className={`btn-squeeze inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border-2 py-3.5 text-base font-semibold transition-colors ${
+                    className={`btn-squeeze inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border py-3 text-sm font-medium transition-colors sm:min-h-12 sm:text-[15px] ${
                         isFavorite
                             ? 'border-[#C5A880] bg-[#FAF4EC] text-stone-900 hover:bg-[#F3E9DB]'
-                            : 'border-stone-900 bg-white text-stone-900 hover:bg-stone-900 hover:text-white'
+                            : 'border-stone-300/90 bg-[#FCFBF9] text-stone-900 hover:border-stone-900 hover:bg-stone-900 hover:text-white'
                     }`}
                 >
                     <Heart
-                        size={19}
+                        size={18}
                         onAnimationEnd={() => setHeartPulse(false)}
                         className={`transition-colors duration-200 ${
                             isFavorite
@@ -445,48 +494,64 @@ export default function ProductInfo({
             </div>
 
 
-            {/* Features */}
+            {/* Trust Strip */}
 
-            <div className="mt-12 space-y-5 border-t border-stone-300 pt-8">
-
-                <div className="flex items-center gap-3 text-stone-800">
-
-                    <span className="text-xl">
-                        🚚
+            <div className="mt-7 grid grid-cols-2 gap-3 border-y border-stone-200/80 py-5 sm:mt-8 sm:gap-4 sm:py-6">
+                <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C5A880]/40 bg-[#FCFBF9] text-[#8E6F4E]">
+                        <Truck size={15} strokeWidth={1.6} aria-hidden="true" />
                     </span>
-
-                    <span className="font-medium">
-                        Free Shipping Across India
-                    </span>
-
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-stone-900 sm:text-[13px]">
+                            Free Shipping
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                            Across India
+                        </p>
+                    </div>
                 </div>
 
-
-                <div className="flex items-center gap-3 text-stone-800">
-
-                    <span className="text-xl">
-                        🎁
+                <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C5A880]/40 bg-[#FCFBF9] text-[#8E6F4E]">
+                        <Package size={15} strokeWidth={1.6} aria-hidden="true" />
                     </span>
-
-                    <span className="font-medium">
-                        Premium Gift Packaging
-                    </span>
-
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-stone-900 sm:text-[13px]">
+                            Premium Packaging
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                            Securely packed
+                        </p>
+                    </div>
                 </div>
 
-
-                <div className="flex items-center gap-3 text-stone-800">
-
-                    <span className="text-xl">
-                        🔒
+                <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C5A880]/40 bg-[#FCFBF9] text-[#8E6F4E]">
+                        <ShieldCheck size={15} strokeWidth={1.6} aria-hidden="true" />
                     </span>
-
-                    <span className="font-medium">
-                        100% Secure Checkout
-                    </span>
-
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-stone-900 sm:text-[13px]">
+                            Secure Checkout
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                            Protected payments
+                        </p>
+                    </div>
                 </div>
 
+                <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C5A880]/40 bg-[#FCFBF9] text-[#8E6F4E]">
+                        <RotateCcw size={15} strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-stone-900 sm:text-[13px]">
+                            7-Day Returns
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                            Unused eligible items
+                        </p>
+                    </div>
+                </div>
             </div>
 
 
