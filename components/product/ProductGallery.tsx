@@ -321,7 +321,7 @@ export default function ProductGallery({
 
     return (
         <>
-            <div className="flex w-full min-w-0 flex-col-reverse gap-4 md:flex-row md:gap-6">
+            <div className="flex w-full min-w-0 flex-col-reverse gap-4 md:flex-row md:gap-6 lg:sticky lg:top-24">
                 {/* Thumbnails */}
                 {hasMultipleImages && (
                     <div className="flex min-w-0 max-w-full flex-row gap-3 overflow-x-auto pb-1 md:flex-col md:gap-4 md:overflow-visible md:pb-0">

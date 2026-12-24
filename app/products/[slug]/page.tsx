@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ChevronRight } from 'lucide-react';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -234,9 +236,47 @@ export default async function ProductPage({
 
       <main className="min-h-screen bg-[#FAF8F5] pb-24 md:pb-0">
 
-        <div className="mx-auto max-w-7xl px-6 py-16">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:py-14">
 
-          <div className="grid items-start gap-16 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* Visible Breadcrumbs */}
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-stone-500 sm:mb-8 sm:gap-2 sm:text-[13px]"
+          >
+            <Link
+              href="/"
+              className="inline-flex min-h-8 items-center transition-colors hover:text-stone-900"
+            >
+              Home
+            </Link>
+            <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-stone-400" />
+            <Link
+              href="/shop"
+              className="inline-flex min-h-8 items-center transition-colors hover:text-stone-900"
+            >
+              Shop
+            </Link>
+            {product.category && (
+              <>
+                <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-stone-400" />
+                <Link
+                  href={`/collections?category=${encodeURIComponent(product.category)}`}
+                  className="inline-flex min-h-8 items-center transition-colors hover:text-stone-900"
+                >
+                  {product.category}
+                </Link>
+              </>
+            )}
+            <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-stone-400" />
+            <span
+              aria-current="page"
+              className="truncate max-w-[180px] font-medium text-stone-800 sm:max-w-xs"
+            >
+              {product.name}
+            </span>
+          </nav>
+
+          <div className="grid items-start gap-8 sm:gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
 
             {/* Product Gallery */}
 
