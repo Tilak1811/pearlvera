@@ -66,7 +66,7 @@ export default function TermsPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold text-stone-900 mb-3">8. Contact</h2>
-                        <p>For any queries regarding these Terms, please contact us at <a href="mailto:hello@pearlvera.com" className="underline underline-offset-4 hover:text-stone-900 transition-colors">hello@pearlvera.com</a>.</p>
+                        <p>For any queries regarding these Terms, please contact us at <a href="mailto:hello@pearlvera.in" className="underline underline-offset-4 hover:text-stone-900 transition-colors">hello@pearlvera.in</a>.</p>
                     </section>
                 </div>
 

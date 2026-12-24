@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
         if (!rateLimitSecret || !rateLimitSecret.trim()) {
             console.error('[Contact API] Rate limiter configuration is missing.');
             return NextResponse.json(
-                { error: 'Unable to send your message right now. Please email hello@pearlvera.com.' },
+                { error: 'Unable to send your message right now. Please email hello@pearlvera.in.' },
                 { status: 503 }
             );
         }
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
         } catch {
             console.error('[Contact API] Rate limit check failed.');
             return NextResponse.json(
-                { error: 'Unable to send your message right now. Please try again later or email hello@pearlvera.com.' },
+                { error: 'Unable to send your message right now. Please try again later or email hello@pearlvera.in.' },
                 { status: 503 }
             );
         }
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     } catch {
         console.error('[Contact API] Failed to store inquiry.');
         return NextResponse.json(
-            { error: 'Unable to send your message right now. Please email hello@pearlvera.com.' },
+            { error: 'Unable to send your message right now. Please email hello@pearlvera.in.' },
             { status: 500 }
         );
     }
