@@ -93,7 +93,7 @@ const organizationJsonLd = {
   '@type': 'Organization',
   name: 'Pearlvera',
   url: SITE_URL,
-  logo: `${SITE_URL}/apple-icon`,
+  logo: `${SITE_URL}/icon.png`,
   sameAs: ['https://instagram.com/pearlvera.in'],
   description:
     'Pearlvera is a luxury e-commerce brand specialising in handcrafted pearl and beaded purses — timeless elegance, artisanal craftsmanship.',
@@ -110,7 +110,8 @@ const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'Pearlvera',
-  url: SITE_URL,
+  alternateName: 'Pearlvera',
+  url: `${SITE_URL}/`,
   potentialAction: {
     '@type': 'SearchAction',
     target: {

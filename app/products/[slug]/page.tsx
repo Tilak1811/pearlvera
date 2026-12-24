@@ -169,12 +169,31 @@ export default async function ProductPage({
     product.description ||
     `Discover the ${product.name || 'Pearlvera Purse'} — a luxury handcrafted pearl and beaded purse by Pearlvera.`;
 
+  const rawSchemaImages =
+    product.images.length > 0
+      ? product.images
+      : product.image
+        ? [product.image]
+        : [];
+
+  const schemaImages = Array.from(
+    new Set(
+      rawSchemaImages
+        .filter((img): img is string => typeof img === 'string' && img.trim().length > 0)
+        .map((img) => {
+          const trimmed = img.trim();
+          if (/^https?:\/\//i.test(trimmed)) return trimmed;
+          return `${SITE_URL}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+        })
+    )
+  );
+
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name || 'Pearlvera Purse',
     description: productDescription,
-    image: product.image,
+    ...(schemaImages.length > 0 ? { image: schemaImages } : {}),
     url: `${SITE_URL}/products/${slug}`,
     brand: {
       '@type': 'Brand',
@@ -190,6 +209,43 @@ export default async function ProductPage({
           : 'https://schema.org/OutOfStock',
       url: `${SITE_URL}/products/${slug}`,
       seller: { '@type': 'Organization', name: 'Pearlvera' },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: 0,
+          currency: 'INR',
+        },
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IN',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 3,
+            maxValue: 4,
+            unitCode: 'DAY',
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 4,
+            maxValue: 7,
+            unitCode: 'DAY',
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 7,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+        merchantReturnLink: `${SITE_URL}/refund-policy`,
+      },
     },
   };
 
