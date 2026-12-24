@@ -1,3 +1,3 @@
 export const SITE_URL = (
-    process.env.NEXT_PUBLIC_SITE_URL || 'https://pearlvera.netlify.app'
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://pearlvera.in'
 ).replace(/\/+$/, '');

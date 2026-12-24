@@ -1,0 +1,5 @@
+[[redirects]]
+  from = "https://pearlvera.netlify.app/*"
+  to = "https://pearlvera.in/:splat"
+  status = 301
+  force = true
