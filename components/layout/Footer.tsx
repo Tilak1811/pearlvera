@@ -46,7 +46,7 @@ export default function Footer() {
                                 </svg>
                             </TrackedContactLink>
                             <TrackedContactLink
-                                href="mailto:hello@pearlvera.com"
+                                href="mailto:hello@pearlvera.in"
                                 method="email"
                                 aria-label="Email Pearlvera"
                                 className="flex h-11 w-11 items-center justify-center rounded-full border border-stone-800 text-stone-400 transition hover:border-stone-600 hover:text-white"

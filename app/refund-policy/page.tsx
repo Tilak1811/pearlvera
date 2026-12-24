@@ -52,7 +52,7 @@ export default function RefundPolicyPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold text-stone-900 mb-3">4. How to Initiate a Return</h2>
-                        <p>To request a return, please contact us within 7 days of delivery at <a href="mailto:orders@pearlvera.com" className="underline underline-offset-4 hover:text-stone-900 transition-colors">orders@pearlvera.com</a> with your order number and photographs of the item. We will provide instructions and a return authorisation.</p>
+                        <p>To request a return, please contact us within 7 days of delivery at <a href="mailto:orders@pearlvera.in" className="underline underline-offset-4 hover:text-stone-900 transition-colors">orders@pearlvera.in</a> with your order number and photographs of the item. We will provide instructions and a return authorisation.</p>
                     </section>
 
                     <section>
@@ -67,7 +67,7 @@ export default function RefundPolicyPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold text-stone-900 mb-3">7. Contact</h2>
-                        <p>For any refund or return queries, please email us at <a href="mailto:orders@pearlvera.com" className="underline underline-offset-4 hover:text-stone-900 transition-colors">orders@pearlvera.com</a>.</p>
+                        <p>For any refund or return queries, please email us at <a href="mailto:orders@pearlvera.in" className="underline underline-offset-4 hover:text-stone-900 transition-colors">orders@pearlvera.in</a>.</p>
                     </section>
                 </div>
 

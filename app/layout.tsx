@@ -100,7 +100,7 @@ const organizationJsonLd = {
   contactPoint: [
     {
       '@type': 'ContactPoint',
-      email: 'hello@pearlvera.com',
+      email: 'hello@pearlvera.in',
       contactType: 'customer service',
     },
   ],

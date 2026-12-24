@@ -56,12 +56,12 @@ export default function PrivacyPolicyPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold text-stone-900 mb-3">6. Your Rights</h2>
-                        <p>You have the right to access, correct, or delete your personal data. To exercise these rights, please contact us at <a href="mailto:hello@pearlvera.com" className="underline underline-offset-4 hover:text-stone-900 transition-colors">hello@pearlvera.com</a>.</p>
+                        <p>You have the right to access, correct, or delete your personal data. To exercise these rights, please contact us at <a href="mailto:hello@pearlvera.in" className="underline underline-offset-4 hover:text-stone-900 transition-colors">hello@pearlvera.in</a>.</p>
                     </section>
 
                     <section>
                         <h2 className="text-xl font-semibold text-stone-900 mb-3">7. Contact</h2>
-                        <p>If you have any questions about this Privacy Policy, please contact us at <a href="mailto:hello@pearlvera.com" className="underline underline-offset-4 hover:text-stone-900 transition-colors">hello@pearlvera.com</a>.</p>
+                        <p>If you have any questions about this Privacy Policy, please contact us at <a href="mailto:hello@pearlvera.in" className="underline underline-offset-4 hover:text-stone-900 transition-colors">hello@pearlvera.in</a>.</p>
                     </section>
                 </div>
 

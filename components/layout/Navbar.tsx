@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 import CartDrawer from '@/components/cart/CartDrawer';
 import { useCart } from '@/hooks/useCart';
@@ -136,9 +137,20 @@ export default function Navbar() {
                             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                             aria-expanded={mobileMenuOpen}
                             aria-controls="mobile-nav-menu"
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950 md:hidden"
+                            className="btn-squeeze inline-flex h-11 w-11 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 hover:text-stone-950 md:hidden"
                         >
-                            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+                            <AnimatePresence mode="wait" initial={false}>
+                                <motion.span
+                                    key={mobileMenuOpen ? 'close' : 'menu'}
+                                    initial={{ opacity: 0, rotate: mobileMenuOpen ? -90 : 90, scale: 0.85 }}
+                                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                                    exit={{ opacity: 0, rotate: mobileMenuOpen ? 90 : -90, scale: 0.85 }}
+                                    transition={{ duration: 0.16, ease: 'easeOut' }}
+                                    className="inline-flex items-center justify-center"
+                                >
+                                    {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+                                </motion.span>
+                            </AnimatePresence>
                         </button>
 
                         <Link
@@ -217,15 +229,24 @@ export default function Navbar() {
                                 className="text-stone-700"
                             />
 
-                            {cartCount > 0 && (
-
-                                <span className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 text-[10px] font-semibold text-white">
-
-                                    {cartCount}
-
-                                </span>
-
-                            )}
+                            <AnimatePresence mode="popLayout" initial={false}>
+                                {cartCount > 0 && (
+                                    <motion.span
+                                        key={cartCount}
+                                        initial={{ opacity: 0, scale: 0.65 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.65 }}
+                                        transition={{
+                                            duration: 0.2,
+                                            ease: [0.22, 1, 0.36, 1],
+                                        }}
+                                        aria-live="polite"
+                                        className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-stone-900 px-1 text-[10px] font-semibold text-white ring-1 ring-[#C5A880]/50"
+                                    >
+                                        {cartCount}
+                                    </motion.span>
+                                )}
+                            </AnimatePresence>
 
                         </button>
 
@@ -246,56 +267,85 @@ export default function Navbar() {
             </header>
 
             {/* Mobile Navigation Menu */}
-            {mobileMenuOpen && (
-                <div
-                    id="mobile-nav-menu"
-                    className="fixed inset-x-0 top-20 z-50 h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-stone-200/70 bg-white px-4 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:hidden"
-                >
-                    <div className="flex flex-col gap-1">
-                        {NAV_LINKS.map(([name, href]) => (
-                            <Link
-                                key={name}
-                                href={href}
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="rounded-xl px-3 py-3 text-base font-medium text-stone-800 transition hover:bg-stone-100"
-                            >
-                                {name}
-                            </Link>
-                        ))}
+            <AnimatePresence>
+                {mobileMenuOpen && (
+                    <>
+                        {/* Backdrop */}
+                        <motion.div
+                            key="mobile-nav-backdrop"
+                            aria-hidden="true"
+                            onClick={() => setMobileMenuOpen(false)}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.22 }}
+                            className="fixed inset-x-0 top-20 bottom-0 z-40 bg-black/30 backdrop-blur-sm md:hidden"
+                        />
 
-                        <div className="mt-2 flex flex-col gap-1 border-t border-stone-200/70 pt-2">
-                            <Link
-                                href="/wishlist"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="flex items-center justify-between rounded-xl px-3 py-3 text-base font-medium text-stone-800 transition hover:bg-stone-100"
-                            >
-                                <span>Wishlist</span>
-                                {wishlist.length > 0 && (
-                                    <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white">
-                                        {wishlist.length}
-                                    </span>
-                                )}
-                            </Link>
+                        {/* Slide-in Drawer */}
+                        <motion.div
+                            key="mobile-nav-panel"
+                            id="mobile-nav-menu"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Navigation menu"
+                            initial={{ x: '-100%' }}
+                            animate={{ x: 0 }}
+                            exit={{ x: '-100%' }}
+                            transition={{
+                                type: 'spring',
+                                stiffness: 280,
+                                damping: 30,
+                            }}
+                            className="fixed left-0 top-20 z-50 h-[calc(100dvh-5rem)] w-[min(85vw,22rem)] overflow-y-auto overscroll-contain border-r border-t border-stone-200/70 bg-white px-4 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl md:hidden"
+                        >
+                            <div className="flex flex-col gap-1">
+                                {NAV_LINKS.map(([name, href]) => (
+                                    <Link
+                                        key={name}
+                                        href={href}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-xl px-3 py-3 text-base font-medium text-stone-800 transition hover:bg-stone-100"
+                                    >
+                                        {name}
+                                    </Link>
+                                ))}
 
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setMobileMenuOpen(false);
-                                    setCartOpen(true);
-                                }}
-                                className="flex items-center justify-between rounded-xl px-3 py-3 text-left text-base font-medium text-stone-800 transition hover:bg-stone-100"
-                            >
-                                <span>Shopping Cart</span>
-                                {cartCount > 0 && (
-                                    <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white">
-                                        {cartCount}
-                                    </span>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                                <div className="mt-2 flex flex-col gap-1 border-t border-stone-200/70 pt-2">
+                                    <Link
+                                        href="/wishlist"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="flex items-center justify-between rounded-xl px-3 py-3 text-base font-medium text-stone-800 transition hover:bg-stone-100"
+                                    >
+                                        <span>Wishlist</span>
+                                        {wishlist.length > 0 && (
+                                            <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white">
+                                                {wishlist.length}
+                                            </span>
+                                        )}
+                                    </Link>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMobileMenuOpen(false);
+                                            setCartOpen(true);
+                                        }}
+                                        className="flex items-center justify-between rounded-xl px-3 py-3 text-left text-base font-medium text-stone-800 transition hover:bg-stone-100"
+                                    >
+                                        <span>Shopping Cart</span>
+                                        {cartCount > 0 && (
+                                            <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white">
+                                                {cartCount}
+                                            </span>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </>
+                )}
+            </AnimatePresence>
 
             <CartDrawer
                 open={cartOpen}

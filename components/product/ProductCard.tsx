@@ -1,10 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+    Check,
     Heart,
+    Loader2,
     ShoppingBag,
     Star,
     Eye,
@@ -37,6 +39,21 @@ export default function ProductCard({
 
     const imageContainerRef = useRef<HTMLDivElement | null>(null);
     const [heartPulse, setHeartPulse] = useState(false);
+    const [addState, setAddState] = useState<'idle' | 'adding' | 'added'>('idle');
+    const addLockRef = useRef(false);
+    const addingTimerRef = useRef<number | null>(null);
+    const resetTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (addingTimerRef.current !== null) {
+                window.clearTimeout(addingTimerRef.current);
+            }
+            if (resetTimerRef.current !== null) {
+                window.clearTimeout(resetTimerRef.current);
+            }
+        };
+    }, []);
 
 
     // ==========================================
@@ -85,10 +102,12 @@ export default function ProductCard({
         event.stopPropagation();
 
 
-        if (isOutOfStock) {
+        if (isOutOfStock || addLockRef.current) {
             return;
         }
 
+        addLockRef.current = true;
+        setAddState('adding');
 
         addToCart(product);
 
@@ -96,6 +115,24 @@ export default function ProductCard({
             sourceElement: imageContainerRef.current,
             imageUrl: productImage,
         });
+
+        if (addingTimerRef.current !== null) {
+            window.clearTimeout(addingTimerRef.current);
+        }
+        if (resetTimerRef.current !== null) {
+            window.clearTimeout(resetTimerRef.current);
+        }
+
+        addingTimerRef.current = window.setTimeout(() => {
+            setAddState('added');
+            addingTimerRef.current = null;
+        }, 160);
+
+        resetTimerRef.current = window.setTimeout(() => {
+            setAddState('idle');
+            addLockRef.current = false;
+            resetTimerRef.current = null;
+        }, 1600);
 
     }
 
@@ -134,14 +171,8 @@ export default function ProductCard({
 
     return (
 
-        <motion.article
-            whileHover={{
-                y: -8,
-            }}
-            transition={{
-                duration: 0.3,
-            }}
-            className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-all duration-500 hover:shadow-2xl sm:rounded-[32px]"
+        <article
+            className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200/85 bg-white shadow-[0_2px_12px_-6px_rgba(28,25,23,0.08)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#C5A880]/60 lg:hover:-translate-y-1 lg:hover:shadow-[0_20px_42px_-20px_rgba(28,25,23,0.2)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-[28px]"
         >
 
 
@@ -155,11 +186,12 @@ export default function ProductCard({
                 <Link
                     href={productUrl}
                     aria-label={`View ${product.name}`}
+                    className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C5A880]"
                 >
 
                     <div
                         ref={imageContainerRef}
-                        className="relative aspect-square overflow-hidden bg-[#F7F3EE]"
+                        className="relative aspect-square overflow-hidden border-b border-stone-100 bg-[#FCFBF9]"
                     >
 
 
@@ -168,13 +200,13 @@ export default function ProductCard({
                             alt={product.name}
                             fill
                             sizes="(max-width: 1023px) 50vw, 25vw"
-                            className="object-contain p-3 transition duration-700 group-hover:scale-110 sm:p-8"
+                            className="object-contain p-3 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100 sm:p-7"
                         />
 
 
                         {/* CATEGORY */}
 
-                        <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] uppercase tracking-[0.15em] text-stone-700 shadow sm:left-5 sm:top-5 sm:px-4 sm:py-2 sm:text-xs sm:tracking-[0.2em]">
+                        <span className="absolute left-2.5 top-2.5 rounded-full border border-stone-200/70 bg-[#FCFBF9]/95 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-stone-700 shadow-xs backdrop-blur-sm sm:left-4 sm:top-4 sm:px-3.5 sm:py-1.5 sm:text-[11px] sm:tracking-[0.18em]">
 
                             {product.category}
 
@@ -185,9 +217,9 @@ export default function ProductCard({
 
                         {isOutOfStock && (
 
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/10">
+                            <div className="absolute inset-0 flex items-center justify-center bg-[#FAF8F5]/55 backdrop-blur-[1px]">
 
-                                <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-stone-900 shadow sm:px-5 sm:py-2 sm:text-xs">
+                                <span className="rounded-full border border-stone-200/80 bg-[#FCFBF9]/95 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-stone-900 shadow-sm sm:px-4 sm:py-2 sm:text-[11px]">
 
                                     Out of Stock
 
@@ -215,11 +247,16 @@ export default function ProductCard({
                             ? `Remove ${product.name} from wishlist`
                             : `Add ${product.name} to wishlist`
                     }
-                    className="btn-squeeze absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-md backdrop-blur-sm hover:scale-105 sm:right-5 sm:top-5"
+                    className={`btn-squeeze absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880] sm:right-4 sm:top-4 ${
+                        isFavorite
+                            ? 'border-[#C5A880]/70 bg-[#FBF6F0]/95 shadow-[0_4px_14px_-4px_rgba(182,141,97,0.35)]'
+                            : 'border-stone-200/70 bg-[#FCFBF9]/95 hover:border-[#C5A880]/60 hover:bg-white'
+                    }`}
                 >
 
                     <Heart
-                        size={19}
+                        size={18}
+                        strokeWidth={1.8}
                         onAnimationEnd={() => setHeartPulse(false)}
                         className={`transition-colors duration-200 ${
                             isFavorite
@@ -241,19 +278,19 @@ export default function ProductCard({
                         <Link
                             href={productUrl}
                             aria-label={`Quick view ${product.name}`}
-                            className="absolute bottom-2 right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-stone-900 shadow-md transition hover:bg-stone-900 hover:text-white lg:hidden"
+                            className="btn-squeeze absolute bottom-2 right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-stone-200/70 bg-[#FCFBF9]/95 text-stone-800 shadow-sm backdrop-blur-sm transition-colors duration-200 hover:border-stone-900 hover:bg-stone-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880] lg:hidden"
                         >
-                            <Eye size={18} />
+                            <Eye size={18} strokeWidth={1.75} />
                         </Link>
 
                         <Link
                             href={productUrl}
-                            className="absolute inset-x-0 bottom-6 z-10 hidden justify-center opacity-0 transition duration-300 group-hover:opacity-100 lg:flex"
+                            className="pointer-events-none absolute inset-x-0 bottom-5 z-10 hidden justify-center opacity-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex lg:translate-y-2 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100 motion-reduce:transition-none"
                         >
 
-                            <span className="flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-stone-900 shadow-lg transition hover:bg-stone-900 hover:text-white">
+                            <span className="flex items-center gap-2 rounded-full border border-stone-200/80 bg-[#FCFBF9]/95 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-stone-900 shadow-md backdrop-blur-sm transition-colors duration-200 hover:border-stone-900 hover:bg-stone-900 hover:text-white">
 
-                                <Eye size={18} />
+                                <Eye size={15} strokeWidth={1.8} />
 
                                 Quick View
 
@@ -271,22 +308,22 @@ export default function ProductCard({
                 PRODUCT INFO
             ================================== */}
 
-            <div className="flex flex-1 flex-col p-3.5 sm:p-6">
+            <div className="flex flex-1 flex-col p-3.5 sm:p-5 lg:p-6">
 
 
                 {/* ==================================
                     RATING
                 ================================== */}
 
-                <div className="mb-1.5 flex items-center gap-1.5 sm:mb-3 sm:gap-2">
+                <div className="mb-1.5 flex items-center gap-1.5 sm:mb-2.5 sm:gap-2">
 
                     <Star
-                        size={14}
-                        className="fill-yellow-400 text-yellow-400 sm:h-4 sm:w-4"
+                        size={13}
+                        className="fill-[#C5A880] text-[#C5A880] sm:h-3.5 sm:w-3.5"
                     />
 
 
-                    <span className="text-xs text-stone-700 sm:text-sm">
+                    <span className="text-xs font-medium text-stone-700 sm:text-[13px]">
 
                         {productRating > 0
                             ? productRating.toFixed(1)
@@ -297,7 +334,7 @@ export default function ProductCard({
 
                     {productReviews > 0 && (
 
-                        <span className="text-xs text-stone-500 sm:text-sm">
+                        <span className="text-[11px] text-stone-500 sm:text-xs">
 
                             ({productReviews}{' '}
                             {productReviews === 1
@@ -317,10 +354,11 @@ export default function ProductCard({
 
                 <Link
                     href={productUrl}
+                    className="focus-visible:outline-none focus-visible:underline"
                 >
 
                     <TitleHeading
-                        className="line-clamp-2 text-base leading-snug text-stone-900 transition hover:text-stone-600 sm:text-2xl sm:leading-normal"
+                        className="line-clamp-2 text-[15px] leading-snug text-stone-900 transition-colors duration-200 group-hover:text-[#7A5E3E] sm:text-xl sm:leading-snug lg:text-[22px]"
                         style={{
                             fontFamily:
                                 'var(--font-playfair)',
@@ -338,7 +376,7 @@ export default function ProductCard({
                     PRICE
                 ================================== */}
 
-                <p className="mt-1.5 text-base font-semibold text-stone-900 sm:mt-3 sm:text-2xl">
+                <p className="mt-1.5 text-[15px] font-semibold tabular-nums tracking-tight text-stone-900 sm:mt-2.5 sm:text-lg">
 
                     ₹{' '}
 
@@ -356,7 +394,12 @@ export default function ProductCard({
                 {productStock > 0 &&
                     productStock <= 5 && (
 
-                        <p className="mb-3 mt-1.5 text-[11px] font-medium text-amber-600 sm:mb-6 sm:mt-2 sm:text-xs">
+                        <p className="mb-3 mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8E6F4E] sm:mb-5 sm:mt-2 sm:text-xs">
+
+                            <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-[#C5A880]"
+                            />
 
                             Only {productStock}{' '}
                             {productStock === 1
@@ -369,7 +412,7 @@ export default function ProductCard({
                     )}
 
                 {!(productStock > 0 && productStock <= 5) && (
-                    <div className="mb-3 sm:mb-6" />
+                    <div className="mb-3 sm:mb-5" />
                 )}
 
 
@@ -380,28 +423,66 @@ export default function ProductCard({
                 <button
                     type="button"
                     onClick={handleAddToCart}
-                    disabled={isOutOfStock}
-                    className={`btn-squeeze mt-auto flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium sm:gap-2 sm:py-4 sm:text-base ${isOutOfStock
-                            ? 'cursor-not-allowed bg-stone-200 text-stone-400'
-                            : 'bg-stone-900 text-white hover:bg-black hover:shadow-md'
-                        }`}
+                    disabled={isOutOfStock || addState !== 'idle'}
+                    aria-busy={addState === 'adding'}
+                    aria-live="polite"
+                    className={`btn-squeeze mt-auto flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-medium tracking-[0.04em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A880] focus-visible:ring-offset-1 sm:gap-2 sm:py-3.5 sm:text-sm sm:tracking-[0.06em] ${
+                        isOutOfStock
+                            ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400'
+                            : addState === 'added'
+                              ? 'cursor-default border-[#C5A880] bg-[#F4ECE3] text-stone-950'
+                              : addState === 'adding'
+                                ? 'cursor-wait border-stone-900 bg-stone-800 text-white'
+                                : 'border-stone-900 bg-stone-900 text-white hover:border-black hover:bg-black hover:shadow-md'
+                    }`}
                 >
-
-                    <ShoppingBag
-                        size={16}
-                        className="sm:h-[18px] sm:w-[18px]"
-                    />
-
-
-                    {isOutOfStock
-                        ? 'Out of Stock'
-                        : 'Add to Cart'}
-
+                    <motion.span
+                        key={isOutOfStock ? 'out' : addState}
+                        initial={{ opacity: 0, y: 3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.16, ease: 'easeOut' }}
+                        className="inline-flex items-center justify-center gap-1.5 sm:gap-2"
+                    >
+                        {isOutOfStock ? (
+                            <>
+                                <ShoppingBag
+                                    size={15}
+                                    className="sm:h-4 sm:w-4"
+                                />
+                                Out of Stock
+                            </>
+                        ) : addState === 'adding' ? (
+                            <>
+                                <Loader2
+                                    size={15}
+                                    className="animate-spin motion-reduce:animate-none sm:h-4 sm:w-4"
+                                />
+                                Adding...
+                            </>
+                        ) : addState === 'added' ? (
+                            <>
+                                <Check
+                                    size={15}
+                                    strokeWidth={2.4}
+                                    className="text-[#8E6F4E] sm:h-4 sm:w-4"
+                                />
+                                Added to Bag
+                            </>
+                        ) : (
+                            <>
+                                <ShoppingBag
+                                    size={15}
+                                    className="sm:h-4 sm:w-4"
+                                />
+                                Add to Cart
+                            </>
+                        )}
+                    </motion.span>
                 </button>
 
             </div>
 
-        </motion.article>
+        </article>
 
     );
 
