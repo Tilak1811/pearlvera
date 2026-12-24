@@ -1,15 +1,15 @@
 export default function Loading() {
     return (
         <div
-            className="min-h-screen bg-[#FAF8F5] flex items-center justify-center"
+            className="flex min-h-screen items-center justify-center bg-[#FAF8F5]"
             aria-label="Loading Pearlvera"
             role="status"
         >
             <div className="flex flex-col items-center gap-5">
-                {/* Animated pearl orb */}
-                <div className="relative flex h-16 w-16 items-center justify-center">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C5A880] opacity-20" />
-                    <span className="relative inline-flex h-10 w-10 rounded-full bg-[#C5A880]/30 border border-[#C5A880]/50" />
+                {/* Refined pearl-and-champagne loading indicator */}
+                <div className="relative flex h-14 w-14 items-center justify-center">
+                    <span className="pv-shimmer absolute inset-0 rounded-full border border-[#C5A880]/40 motion-reduce:animate-none" />
+                    <span className="relative h-6 w-6 rounded-full border border-[#C5A880]/60 bg-[#FAF4EC]" />
                 </div>
 
                 {/* Brand name */}
@@ -19,6 +19,9 @@ export default function Loading() {
                 >
                     Pearlvera
                 </p>
+
+                {/* Subtle champagne shimmer line */}
+                <div className="pv-shimmer h-[2px] w-24 rounded-full motion-reduce:animate-none" />
             </div>
         </div>
     );

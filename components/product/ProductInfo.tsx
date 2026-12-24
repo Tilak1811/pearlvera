@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { Check, Heart, Loader2, ShoppingBag } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 import type { Product } from '@/lib/types';
 
@@ -33,6 +34,21 @@ export default function ProductInfo({
         isWishlisted(product.id);
 
     const [heartPulse, setHeartPulse] = useState(false);
+    const [addState, setAddState] = useState<'idle' | 'adding' | 'added'>('idle');
+    const addLockRef = useRef(false);
+    const addingTimerRef = useRef<number | null>(null);
+    const resetTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (addingTimerRef.current !== null) {
+                window.clearTimeout(addingTimerRef.current);
+            }
+            if (resetTimerRef.current !== null) {
+                window.clearTimeout(resetTimerRef.current);
+            }
+        };
+    }, []);
 
     // Products created before stock was added
     // are treated as having 0 stock.
@@ -119,9 +135,12 @@ export default function ProductInfo({
 
     function handleAddToCart() {
 
-        if (isOutOfStock) {
+        if (isOutOfStock || addLockRef.current) {
             return;
         }
+
+        addLockRef.current = true;
+        setAddState('adding');
 
         for (let i = 0; i < effectiveQuantity; i++) {
             addToCart(product);
@@ -134,6 +153,24 @@ export default function ProductInfo({
             sourceElement: mainImageEl,
             imageUrl: product.image || product.images?.[0] || null,
         });
+
+        if (addingTimerRef.current !== null) {
+            window.clearTimeout(addingTimerRef.current);
+        }
+        if (resetTimerRef.current !== null) {
+            window.clearTimeout(resetTimerRef.current);
+        }
+
+        addingTimerRef.current = window.setTimeout(() => {
+            setAddState('added');
+            addingTimerRef.current = null;
+        }, 160);
+
+        resetTimerRef.current = window.setTimeout(() => {
+            setAddState('idle');
+            addLockRef.current = false;
+            resetTimerRef.current = null;
+        }, 1600);
     }
 
 
@@ -325,11 +362,48 @@ export default function ProductInfo({
                     <button
                         type="button"
                         onClick={handleAddToCart}
-                        disabled={isOutOfStock}
-                        className="btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-stone-900 px-6 py-4 text-base font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-300"
+                        disabled={isOutOfStock || addState !== 'idle'}
+                        aria-busy={addState === 'adding'}
+                        aria-live="polite"
+                        className={`btn-squeeze inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border px-6 py-4 text-base font-semibold transition-colors ${
+                            isOutOfStock
+                                ? 'cursor-not-allowed border-stone-300 bg-stone-300 text-stone-500'
+                                : addState === 'added'
+                                  ? 'cursor-default border-[#C5A880] bg-[#F4ECE3] text-stone-950'
+                                  : addState === 'adding'
+                                    ? 'cursor-wait border-stone-900 bg-stone-800 text-white'
+                                    : 'border-stone-900 bg-stone-900 text-white hover:bg-stone-800'
+                        }`}
                     >
-                        <ShoppingBag size={18} />
-                        {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                        <motion.span
+                            key={isOutOfStock ? 'out' : addState}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.16, ease: 'easeOut' }}
+                            className="inline-flex items-center justify-center gap-2"
+                        >
+                            {isOutOfStock ? (
+                                <>
+                                    <ShoppingBag size={18} />
+                                    Out of Stock
+                                </>
+                            ) : addState === 'adding' ? (
+                                <>
+                                    <Loader2 size={18} className="animate-spin motion-reduce:animate-none" />
+                                    Adding...
+                                </>
+                            ) : addState === 'added' ? (
+                                <>
+                                    <Check size={18} className="text-[#8E6F4E]" strokeWidth={2.4} />
+                                    Added to Bag
+                                </>
+                            ) : (
+                                <>
+                                    <ShoppingBag size={18} />
+                                    Add to Cart
+                                </>
+                            )}
+                        </motion.span>
                     </button>
 
                     {!isOutOfStock && (
@@ -438,12 +512,47 @@ export default function ProductInfo({
                             <button
                                 type="button"
                                 onClick={handleAddToCart}
-                                disabled={isOutOfStock}
-                                aria-label={`Add ${product.name} to cart`}
-                                className="btn-squeeze inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-stone-900 bg-white px-3.5 py-2.5 text-xs font-semibold text-stone-900 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                disabled={isOutOfStock || addState !== 'idle'}
+                                aria-busy={addState === 'adding'}
+                                aria-label={
+                                    addState === 'added'
+                                        ? `${product.name} added to bag`
+                                        : addState === 'adding'
+                                          ? `Adding ${product.name} to bag`
+                                          : `Add ${product.name} to cart`
+                                }
+                                className={`btn-squeeze inline-flex min-h-11 min-w-[88px] items-center justify-center gap-1.5 rounded-full border px-3.5 py-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
+                                    addState === 'added'
+                                        ? 'border-[#C5A880] bg-[#F4ECE3] text-stone-950'
+                                        : addState === 'adding'
+                                          ? 'border-stone-900 bg-stone-100 text-stone-800'
+                                          : 'border-stone-900 bg-white text-stone-900 hover:bg-stone-100 disabled:opacity-50'
+                                }`}
                             >
-                                <ShoppingBag size={14} />
-                                <span>Add</span>
+                                <motion.span
+                                    key={addState}
+                                    initial={{ opacity: 0, y: 3 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.14, ease: 'easeOut' }}
+                                    className="inline-flex items-center justify-center gap-1.5"
+                                >
+                                    {addState === 'adding' ? (
+                                        <>
+                                            <Loader2 size={14} className="animate-spin motion-reduce:animate-none" />
+                                            <span>Adding...</span>
+                                        </>
+                                    ) : addState === 'added' ? (
+                                        <>
+                                            <Check size={14} className="text-[#8E6F4E]" strokeWidth={2.5} />
+                                            <span>Added</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ShoppingBag size={14} />
+                                            <span>Add</span>
+                                        </>
+                                    )}
+                                </motion.span>
                             </button>
 
                             <button
