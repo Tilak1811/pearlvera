@@ -142,24 +142,109 @@ export default function ProductAccordion({
                     role="tabpanel"
                     aria-labelledby="product-tab-shipping"
                     hidden={activeTab !== 'shipping'}
-                    className={`space-y-4 ${activeTab === 'shipping' ? 'pv-sticky-enter' : ''}`}
+                    className={`space-y-8 ${activeTab === 'shipping' ? 'pv-sticky-enter' : ''}`}
                 >
-                    <div>
-                        <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-900">
+                    <section className="space-y-3">
+                        <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-900 sm:text-sm">
                             Shipping &amp; Delivery
                         </h3>
-                        <p className="mt-1.5">
-                            Free shipping across India. Orders are processed within 1–2 business days and delivered in 4–7 working days.
+                        <p className="font-semibold text-stone-900">
+                            Free shipping across India.
                         </p>
-                    </div>
-                    <div>
-                        <h3 className="text-sm font-semibold uppercase tracking-[0.15em] text-stone-900">
+                        <p>
+                            Each piece is carefully prepared especially for you once your order is confirmed.
+                        </p>
+                        <ul className="space-y-2.5 pt-1">
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    <strong className="font-semibold text-stone-900">Preparation:</strong> 3–4 business days
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    <strong className="font-semibold text-stone-900">Packaging &amp; Dispatch:</strong> Once ready, your order is carefully packed and dispatched through our courier partner.
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    <strong className="font-semibold text-stone-900">Delivery after dispatch:</strong> 4–7 working days
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    <strong className="font-semibold text-stone-900">Estimated total:</strong> 7–11 working days
+                                </span>
+                            </li>
+                        </ul>
+                        <p className="pt-1 text-xs leading-6 text-stone-500 sm:text-sm">
+                            Delivery times are estimates and may vary depending on your location or unforeseen delays.
+                        </p>
+                    </section>
+
+                    <div className="border-t border-stone-200/80" />
+
+                    <section className="space-y-3">
+                        <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-900 sm:text-sm">
                             Returns &amp; Refunds
                         </h3>
-                        <p className="mt-1.5">
-                            Eligible unused items in their original packaging can be returned within 7 days of delivery. We do not offer direct exchanges — if you wish to exchange a product, please return the original item for a refund and place a new order.
+                        <p className="font-semibold text-stone-900">
+                            Easy returns within 7 days of delivery.
                         </p>
-                    </div>
+                        <ul className="space-y-2.5 pt-1">
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    Items must meet our return eligibility conditions, be unused and in their original packaging.
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    Returns must be sent back through courier or parcel service.
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    Return shipping charges are the customer&apos;s responsibility.
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A880]"
+                                />
+                                <span>
+                                    We don&apos;t offer direct exchanges. To exchange a product, return the original item for a refund and place a new order.
+                                </span>
+                            </li>
+                        </ul>
+                    </section>
                 </div>
             </div>
         </div>
