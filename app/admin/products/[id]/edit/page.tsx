@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 
 import {
     doc,
@@ -20,6 +19,7 @@ import {
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import AdminGuard from '@/components/admin/AdminGuard';
+import ProductImageUploader from '@/components/admin/ProductImageUploader';
 
 import { db } from '@/lib/firebase';
 
@@ -55,6 +55,9 @@ export default function EditProductPage({
         useState(true);
 
     const [saving, setSaving] =
+        useState(false);
+
+    const [isUploadingImages, setIsUploadingImages] =
         useState(false);
 
     const [form, setForm] =
@@ -538,80 +541,14 @@ export default function EditProductPage({
 
                         {/* Images */}
 
-                        <div className="rounded-[28px] bg-white p-8 shadow-sm">
-
-                            <h2 className="text-2xl font-semibold text-stone-900">
-                                Product Images
-                            </h2>
-
-                            <p className="mt-1 text-sm text-stone-500">
-                                Update the image paths for this product.
-                            </p>
-
-
-                            <div className="mt-8 space-y-6">
-
-                                <Field
-                                    label="Main Image"
-                                    required
-                                >
-                                    <input
-                                        value={form.image}
-                                        onChange={(event) =>
-                                            updateField(
-                                                'image',
-                                                event.target.value
-                                            )
-                                        }
-                                        className="input"
-                                        required
-                                    />
-
-                                    {form.image.trim() && (
-                                        <div className="mt-5 overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 p-4">
-                                            <p className="mb-3 text-xs uppercase tracking-[0.2em] text-stone-400">
-                                                Image Preview
-                                            </p>
-
-                                            <div className="relative h-64 w-full overflow-hidden rounded-xl bg-white">
-                                                <Image
-                                                    src={form.image}
-                                                    alt="Product preview"
-                                                    fill
-                                                    unoptimized
-                                                    sizes="(max-width: 768px) 100vw, 50vw"
-                                                    className="object-contain"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                </Field>
-
-
-                                <Field
-                                    label="Additional Images"
-                                >
-
-                                    <input
-                                        value={form.images}
-                                        onChange={(event) =>
-                                            updateField(
-                                                'images',
-                                                event.target.value
-                                            )
-                                        }
-                                        className="input"
-                                    />
-
-                                    <p className="mt-2 text-xs text-stone-400">
-                                        Separate multiple image paths with commas.
-                                    </p>
-
-                                </Field>
-
-                            </div>
-
-                        </div>
+                        <ProductImageUploader
+                            productSlug={form.name || productId}
+                            mainImage={form.image}
+                            additionalImages={form.images}
+                            onMainImageChange={(value) => updateField('image', value)}
+                            onAdditionalImagesChange={(value) => updateField('images', value)}
+                            onUploadingChange={setIsUploadingImages}
+                        />
 
 
                         {/* Rating */}
@@ -755,7 +692,7 @@ export default function EditProductPage({
 
                             <button
                                 type="submit"
-                                disabled={saving}
+                                disabled={saving || isUploadingImages}
                                 className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 px-8 py-4 font-medium text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
                             >
 

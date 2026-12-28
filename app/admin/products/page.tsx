@@ -504,7 +504,11 @@ export default function AdminProductsPage() {
                                                 {product.image ? (
 
                                                     <Image
-                                                        src={product.image}
+                                                        src={
+                                                            /^https?:\/\//i.test(product.image.trim())
+                                                                ? product.image.trim()
+                                                                : `/${product.image.trim().replace(/\\/g, '/').replace(/^\/+/, '')}`
+                                                        }
                                                         alt={product.name}
                                                         fill
                                                         sizes="(max-width: 768px) 100vw, 25vw"
